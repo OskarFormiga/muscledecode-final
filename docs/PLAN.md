@@ -1,63 +1,63 @@
 # Plan · muscledecode-final
 
-La referencia es [`descripcion_tecnica_v2.md`](descripcion_tecnica_v2.md). Cada carpeta del código corresponde a una sección.
-**A** = repo de equipo `muscledecode` · **B** = visor local (`musclemap_visor.py`, `analisi.py`, `visor.html`).
+The reference is [`descripcion_tecnica_v2.md`](descripcion_tecnica_v2.md). Each code folder matches one of its sections.
+**A** = team repo `muscledecode` · **B** = local viewer (`musclemap_visor.py`, `analisi.py`, `visor.html`).
 
-## Estructura
+## Structure
 
 ```
 muscledecode-final/
-├─ docs/            descripcion_tecnica_v2.md · PLAN.md · DECISIONES.md
+├─ docs/            descripcion_tecnica_v2.md · PLAN.md · DECISIONS.md
 ├─ muscledecode/
-│  ├─ contrato.py           §0  objetos en memoria entre bloques + validador
-│  ├─ ingesta/              §1  series DICOM → volúmenes en memoria, pila por paciente
-│  ├─ segmentacion/         §2  módulo aislado (Ports & Adapters)
-│  │  ├─ puerto.py              interfaz: Volumen → Mascara
-│  │  ├─ musclemap.py           adaptador MuscleMap wholebody 1.4
-│  │  └─ escala_pediatrica.py   5 cortes × 5 factores, gana el que más músculo encuentra
-│  ├─ cuantificacion/       §3
-│  │  ├─ regiones.py            etiqueta → músculo/lado/región, «no avaluable»
-│  │  ├─ grasa.py               N4, refs subcutánea / p10 músculo, % por píxel
-│  │  ├─ mercuri.py             10/30/60/90, estabilidad ±10 %
-│  │  └─ signos.py              S1–S11
-│  ├─ comparador/           §4  whitelist 28 músculos → ranking → top 3 / «no concloent»
+│  ├─ contract.py           §0  in-memory objects passed between blocks
+│  ├─ ingestion/            §1  DICOM series → volumes in memory
+│  ├─ segmentation/         §2  isolated module (Ports & Adapters)
+│  │  ├─ port.py                interface: Volume → Mask
+│  │  ├─ musclemap.py           MuscleMap wholebody 1.4 adapter
+│  │  └─ pediatric_scale.py     5 slices × 5 factors, the one that finds most muscle wins
+│  ├─ quantification/       §3
+│  │  ├─ regions.py             label → muscle/side/region, "no avaluable", single stack per patient
+│  │  ├─ fat.py                 N4, references subcutaneous fat / muscle p10, % per pixel
+│  │  ├─ mercuri.py             10/30/60/90, ±10 % stability
+│  │  └─ signs.py               S1–S11
+│  ├─ comparator/           §4  28-muscle whitelist → ranking → top 3 / "no concloent"
 │  │  └─ patrones_musculares.json
-│  ├─ informe/              §5  BM25 local · LLM local · control de citas y grados
-│  └─ ui/                   §6  servidor local + visor.html en catalán
-├─ validacion/              §4.4 leave-one-out (fuera del flujo clínico)
-└─ tests/                   solo datos sintéticos
+│  ├─ report/               §5  local BM25 · local LLM · citation and grade check
+│  └─ ui/                   §6  local server + visor.html in Catalan
+├─ validation/              §4.4 leave-one-out (outside the clinical flow)
+└─ tests/                   one synthetic case for the whole pipeline
 ```
 
-## Contrato entre bloques (en memoria)
+## Contract between blocks (in memory)
 
-Se reutiliza el esquema `case.json v1` de A (`docs/CONTRATO.md` y `contrato.py`), con un cambio: la descripción técnica pide **nada en disco**, así que `series[].image` y `series[].mask` pasan a ser objetos en memoria (array + spacing + afín) en lugar de rutas a ficheros. El `case.json` sigue sirviendo como exportación y para los tests.
+Based on A's `case.json v1` schema (`docs/CONTRATO.md` in A), with one change: the reference asks for **nothing on disk**, so images and masks are in-memory objects (array + spacing + geometry) instead of file paths. `case.json` remains as export format.
 
 ```
-Ingesta ──Volumen──▶ Segmentación ──Mascara──▶ Cuantificación ──muscles[]+signos──▶ Comparador ──pattern_match──▶ Informe ─▶ UI
+Ingestion ──Volume──▶ Segmentation ──Mask──▶ Quantification ──muscles+signs──▶ Comparator ──pattern_match──▶ Report ─▶ UI
 ```
 
-## Qué versión gana en cada bloque
+## Which version wins per block
 
-| § | Bloque | Base | Por qué | Se toma del otro |
+| § | Block | Base | Why | Taken from the other |
 |---|---|---|---|---|
-| 1 | Ingesta | **A** | `ingesta.py` con tests, detección de duplicados y comprobación de grasa | De B: la pila única por paciente y la lectura en memoria (A escribe NIfTI en una carpeta temporal, que en Windows acaba en disco) |
-| 2 | Segmentación | **A** | `segmentacion.py` ya prueba factores 1,25–2,4, como pide §2.1 | De B: la ejecución en memoria. Se envuelve detrás de `puerto.py` |
-| 3 | Cuantificación | **B** | Cumple §3.2 al pie de la letra: N4, subcutánea = 100 %, p10 = 0 %, umbrales 10/30/60/90. A usa 10/30/50/75 y `min(p10, grasa/2,5)`, que no coincide con la descripción, y saca 2/8 en el top 3 | De A: «no graduable» por poco contraste, «no avaluable», la distribución de la grasa (S1–S3) y los tests |
-| 4 | Comparador | **A** | `comparador.py` con tests: signos con peso 3 y salida en `pattern_match` | De B: el umbral de «no concloent» y el LOO en `validacion/` |
-| 5 | Informe | **A** | `informe_llm.py`: LLM local solo por loopback, validador de citas y números, huecos para el especialista | Falta el **BM25 sobre los ~55 artículos**: A recupera solo de las fichas. Hay que confirmar que tenemos ese corpus en local |
-| 6 | Interfaz | **B** | `visor.html` es la única interfaz que existe, y ya está en catalán | Leerá el contrato en vez de recalcular |
+| 1 | Ingestion | **A** | Tests, duplicate detection, sequence filters | Done: rewritten, in memory (see DECISIONS.md) |
+| 2 | Segmentation | **A** | Already tries factors 1.25–2.4 as in §2.1 | From B: in-memory execution. Wrapped behind `port.py` |
+| 3 | Quantification | **B** | Follows §3.2 exactly: N4, subcutaneous = 100 %, p10 = 0 %, thresholds 10/30/60/90. A uses 10/30/50/75 and `min(p10, fat/2.5)` and gets 2/8 in the top 3 | From A: "not gradable" on low contrast, "no avaluable", fat distribution (S1–S3) |
+| 4 | Comparator | **A** | Tested; signs weigh 3; `pattern_match` output | From B: "no concloent" threshold and LOO in `validation/` |
+| 5 | Report | **A** | Local LLM on loopback only, citation and number validator, gaps for the specialist | Missing: **BM25 over the 54 local papers** (A only retrieves from the sheets) |
+| 6 | Interface | **B** | The only existing UI, already in Catalan | Reads the contract instead of recomputing |
 
-> Una advertencia sobre el bloque 3: A congeló su configuración antes de ver los resultados de T7. Si mejoramos los grados después de haberlos visto, hay que decirlo en la demo. No es una validación ciega.
+> Block 3 caveat: A froze its configuration before seeing its results. If we improve grades after seeing them, it is not a blind validation and must be said at the demo.
 
-## Calendario (hora de Madrid)
+## Schedule (Madrid time)
 
-| Cuándo | Qué | Comprobación |
+| When | What | Check |
 |---|---|---|
-| Sáb 19:00–20:00 | Contrato, estructura y tests sintéticos vacíos | `pytest` en verde |
-| Sáb 20:00–22:00 | Bloques 1 y 2 detrás del puerto, más un **camino de punta a punta** con grados provisionales | 1 caso: DICOM → tabla de músculos |
-| Sáb 22:00–01:00 | **Bloque 3 (prioridad)**: grasa de B + controles de A, y repetir los 9 casos | Top 3 frente al 2/8 de A, con el mismo comparador |
-| Sáb 01:00–02:30 | Bloque 4: whitelist, «no concloent» y LOO | LOO reproducible |
-| Dom 08:00–10:00 | Bloque 6: el visor lee el contrato | Demo completa en local |
-| Dom 10:00–11:30 | Bloque 5: informe, y BM25 solo si hay corpus | Informe sin citas inventadas |
-| Dom 11:30–12:00 | Congelar y ensayar la demo | Fin del hacking a las 12:00 |
-| Dom 13:30 | **DemoFair** | |
+| Sat 19:00–20:00 | Contract, structure, synthetic test case | `pytest` green |
+| Sat 20:00–22:00 | Blocks 1 and 2 behind the port, plus an **end-to-end path** with provisional grades | 1 case: DICOM → muscle table |
+| Sat 22:00–01:00 | **Block 3 (priority)**: B's fat + A's checks, rerun the 9 cases | Top 3 vs A's 2/8, same comparator |
+| Sat 01:00–02:30 | Block 4: whitelist, "no concloent", LOO | Reproducible LOO |
+| Sun 08:00–10:00 | Block 6: viewer reads the contract | Full local demo |
+| Sun 10:00–11:30 | Block 5: report with BM25 | Report without invented citations |
+| Sun 11:30–12:00 | Freeze and rehearse | Hacking ends 12:00 |
+| Sun 13:30 | **DemoFair** | |

@@ -1,9 +1,9 @@
 import pytest
 
-from tests import sintetico
+from tests import synthetic
 
 
 @pytest.fixture(scope="session")
-def caso_dicom(tmp_path_factory):
-    """Carpeta DICOM del caso sintético, compartida por los tests de todos los bloques."""
-    return sintetico.escribir_dicom(tmp_path_factory.mktemp("caso"))
+def dicom_case(tmp_path_factory):
+    """DICOM folder of the synthetic case, shared by the tests of every block."""
+    return synthetic.write_dicom(tmp_path_factory.mktemp("case"))

@@ -1,1 +1,1 @@
-"""MuscleDecode: análisis de RM muscular T1. Herramienta de apoyo, no diagnóstico."""
+"""MuscleDecode: muscle MRI (T1) analysis. A support tool, not a diagnosis."""
