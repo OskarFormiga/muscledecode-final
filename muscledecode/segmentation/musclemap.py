@@ -4,10 +4,10 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from scipy import ndimage
+
+from muscledecode.imaging import body_mask
 
 LPS_TO_RAS = np.diag([-1.0, -1.0, 1.0, 1.0])
-BODY_THRESHOLD = 0.12       # fraction of the slice's 99th percentile that separates body from background
 
 
 def _to_nifti(volume, scale):
@@ -23,11 +23,7 @@ def _remove_background(data_xyz):
     """Zero everything outside the body, so intensity normalisation only sees the body."""
     out = data_xyz.copy()
     for z in range(out.shape[2]):
-        image = out[..., z]
-        positive = image[image > 0]
-        if positive.size:
-            body = ndimage.binary_opening(image > BODY_THRESHOLD * np.percentile(positive, 99), iterations=2)
-            image[~ndimage.binary_fill_holes(body)] = 0
+        out[..., z][~body_mask(out[..., z])] = 0
     return out
 
 

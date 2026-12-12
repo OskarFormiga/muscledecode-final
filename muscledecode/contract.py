@@ -33,3 +33,19 @@ class Mask:
     scale: float                 # pediatric scale factor used (§2.1), for traceability
     model: str
     warnings: tuple = ()
+
+
+@dataclass(frozen=True)
+class MuscleResult:
+    """One muscle and side after quantification (§3). Input of the comparator (§4)."""
+
+    muscle: str                  # MuscleMap name, e.g. "vastus_lateralis"
+    side: str                    # "L" or "R" (patient's side)
+    region: str                  # "pelvis", "thigh" or "leg"
+    fat_pct: float | None        # T1 estimate, not a measured fat fraction
+    grade: int | None            # Mercuri 0–4, None if not evaluable
+    stable: bool | None          # same grade with thresholds moved ±10 %
+    not_evaluable: str | None    # reason when the muscle could not be assessed
+    series: int | None = None    # where to look: series index and slice of the representative cut
+    slice: int | None = None
+    area_mm2: float | None = None

@@ -39,3 +39,31 @@ One entry per block, **before** its code: what A and B do, the evidence, what we
 **Labels:** `labels.py` only says which MuscleMap numbers are lower-limb muscles and which are bones. Names come in block 3.
 
 **Check:** one test with the synthetic case and a fake segmenter (scale choice and grid). The real model on one real case, locally on CPU: scale ×2.0 chosen, 68 lower-limb muscle labels (L+R), mask on the same grid, 11 min (no GPU on this PC; the demo runs on an RTX 4060).
+
+## Block 3 · Quantification (§3)
+
+**Base:** B (viewer + `analisi.py`), the only version that follows §3.2: N4, subcutaneous fat = 100 %, muscle p10 = 0 %, central half of slices, Mercuri 10/30/60/90, ±10 % stability. Rewritten out of the UI code into `muscledecode/quantification/`.
+
+| §3 | A (`mapa_grasa.py`) | B | Here |
+|---|---|---|---|
+| Region from bones, per slice and side | partial | yes | `regions.slice_region` |
+| "No avaluable" when an expected muscle is missing | by size | yes | `regions.missing_expected` |
+| Single stack, no thorax/foot | no | yes | `regions.single_stack` (slices with no lower-limb bone are dropped) |
+| N4 | no | yes | `fat.n4_correct` |
+| References subcutaneous / p10 | no (`min(p10, fat/2.5)`) | yes | `fat.fat_map` |
+| Erode + central half of slices | erodes, whole muscle | yes | `mercuri.muscle_fat` |
+| Mercuri 10/30/60/90 + ±10 % | 10/30/50/75, no stability | yes | `mercuri.grade`, `mercuri.is_stable` |
+| S4–S11 | yes, closer to the sheet wording | yes | A's rules in `signs.grade_signs` |
+| S1–S3 border vs centre | yes | yes | B's measure in `signs` |
+
+**Removed:** A's septal fat, proximal–distal gradient, global severity, PNG figures, scale confidence. B's "support layer" (compartments, bright unlabelled signal), compartment grade for NA muscles, colours, and exclusions hard-coded for specific patients.
+
+**Simplification:** B marked NA a muscle missing in ≥ 75 % of the central slices *and* never measured; since a measured muscle always won, this is the same as "expected in a region covered by ≥ 3 slices and never found".
+
+**Signs use the most affected side** of each muscle, as the comparator does (§4.3).
+
+**Shared helper:** `imaging.body_mask` (body vs background) is now used by both the MuscleMap adapter and the subcutaneous ring.
+
+**Check:** 8 tests (synthetic thigh: healthy muscle grade 0, 50 % infiltrated sector grade 2, femur → thigh, missing rectus femoris → not evaluable). One real case locally: 68 muscle-side results (pelvis 17, thigh 30, leg 21), grades 0:47 · 1:18 · 2:3, 8 unstable at ±10 %, no NA, quantification 6.6 s after segmentation.
+
+**Caveat:** these choices were made after seeing A's 2/8 top-3 result. Any improvement is not a blind validation.
