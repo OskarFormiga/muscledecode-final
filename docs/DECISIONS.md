@@ -119,3 +119,11 @@ One entry per block, **before** its code: what A and B do, the evidence, what we
 **Small changes in blocks 3–5:** `fat_maps` is public so the viewer shows the same map that was graded; `Candidate.findings` keeps every finding that counted; the report is split into `write` (paragraphs) and `render` (Markdown), and `answer` serves the chat.
 
 **Check:** 1 test on the synthetic case (status without folder names, table, a correction recomputed by the server, a PNG layer, report without LLM). In the browser with two synthetic cases: image and fat panes, prediagnostic, correction, printable report and chat fallback, no console errors.
+
+## Fixes after the 8 GB GPU run (report in PR 7)
+
+**Install:** `pip install -e .` failed because setuptools found two top-level packages (`muscledecode`, `validation`). Only `muscledecode` is installed now; `validation/` and `tests/` run from the repo root.
+
+**Block 2, memory:** MuscleMap's post-processing resampled the probabilities of every class back to the original grid at once, which does not fit in an 8 GB GPU (and took ~20 GB of RAM on the CPU for a large case). `grouped_argmax` resamples 8 classes at a time (`CLASS_GROUP`) and keeps the running maximum and its class. The labels are the same: each class is resampled on its own, and ties keep the lowest class, like `argmax`.
+
+**Check:** 1 test with MONAI's own `Invertd` on a flipped, resampled synthetic map of 19 classes with ties: same labels as inverting all classes at once (the test fails if ties are resolved the other way).
