@@ -19,9 +19,6 @@ from muscledecode.quantification import fat_maps, quantify, regions
 from muscledecode.segmentation import segment_volume
 
 
-VIEW_ONLY = "Seqüència amb greix suprimit (TIRM/STIR): no apta per graduar la infiltració grassa."
-
-
 @dataclass
 class Series:
     key: str
@@ -50,6 +47,9 @@ class Patient:
 
     def done(self):
         return [s for s in self.series if s.status == "fet"]
+
+
+VIEW_ONLY = "Seqüència amb greix suprimit (TIRM/STIR): no apta per graduar la infiltració grassa."
 
 
 class Cases:
