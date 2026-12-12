@@ -3,12 +3,13 @@ from muscledecode.comparator.sheets import load_sheets
 from muscledecode.contract import MuscleResult
 
 BOOK_GRADE = {"affected": 3, "spared": 0, "variable": 1}
+BOOK_FAT_PCT = {3: 70.0, 0: 5.0, 1: 20.0}
 
 
 def textbook_case(disease):
     """Muscle results that follow one disease sheet exactly."""
     cells = [c for c in load_sheets()["cells"] if c["disease"] == disease and c["status"] in BOOK_GRADE]
-    return [MuscleResult(c["muscle"], "L", "", None, BOOK_GRADE[c["status"]], True, None) for c in cells]
+    return [MuscleResult(c["muscle"], "L", "thigh", BOOK_FAT_PCT[BOOK_GRADE[c["status"]]], BOOK_GRADE[c["status"]], True, None) for c in cells]
 
 
 def test_textbook_profile_ranks_its_disease_first():

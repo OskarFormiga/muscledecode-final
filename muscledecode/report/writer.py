@@ -1,0 +1,46 @@
+"""§5 Local LLM (Ollama): it only writes, from the patient's facts and the retrieved passages."""
+
+import ipaddress
+import json
+import urllib.parse
+import urllib.request
+
+DEFAULT_MODEL = "qwen3:8b"
+DEFAULT_URL = "http://127.0.0.1:11434"
+
+SYSTEM = """Ets un assistent de redacció d'informes de ressonància magnètica muscular per a especialistes en malalties neuromusculars. Escrius en català, en registre científic i sense adjectius valoratius.
+Regles:
+1. No donis cap diagnòstic. Parla sempre de «patró compatible amb».
+2. Fes servir només els FETS i els PASSATGES donats. No afegeixis músculs, graus ni números que no hi siguin.
+3. Quan una frase es basi en un passatge, cita'l just després amb el seu número entre claudàtors, per exemple [3]. No citis res més.
+4. Un sol paràgraf de text pla, de 60 a 150 paraules."""
+
+
+class OllamaClient:
+    """Minimal /api/chat client: loopback only, no proxies, nothing stored."""
+
+    def __init__(self, model=DEFAULT_MODEL, url=DEFAULT_URL, timeout=120):
+        host = urllib.parse.urlparse(url).hostname or ""
+        if host != "localhost" and not ipaddress.ip_address(host).is_loopback:
+            raise ValueError("the LLM must run on this computer (loopback address)")
+        self.model, self.url, self.timeout = model, url.rstrip("/"), timeout
+        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+    def __call__(self, system, user):
+        body = {"model": self.model, "stream": False, "think": False, "options": {"temperature": 0.3},
+                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+        request = urllib.request.Request(self.url + "/api/chat", data=json.dumps(body).encode(),
+                                         headers={"Content-Type": "application/json"})
+        with self.opener.open(request, timeout=self.timeout) as response:
+            return json.loads(response.read())["message"]["content"]
+
+
+def write_paragraphs(llm, facts, passages):
+    """{'summary': ..., 'interpretation': ...}. The summary gets no literature; the interpretation gets the passages."""
+    numbered = "\n".join(f"[{i}] ({p.citation}, p. {p.page}) {p.text}" for i, p in enumerate(passages, 1))
+    summary = llm(SYSTEM, "Redacta el «Resum de les troballes»: músculs afectats, conservats i no avaluables, "
+                          "per regions. No parlis de malalties ni citis.\n\nFETS:\n" + json.dumps(facts, ensure_ascii=False))
+    interpretation = llm(SYSTEM, "Redacta la «Interpretació del patró»: a quines fitxes s'assembla el patró i què hi "
+                                 "dona suport o hi discrepa, amb cites.\n\nFETS:\n" + json.dumps(facts, ensure_ascii=False)
+                                 + "\n\nPASSATGES:\n" + numbered)
+    return {"summary": summary, "interpretation": interpretation}

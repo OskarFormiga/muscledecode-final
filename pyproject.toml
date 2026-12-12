@@ -9,6 +9,7 @@ dependencies = ["numpy", "scipy", "SimpleITK"]
 test = ["pytest"]
 # The MuscleMap adapter also needs a local clone of https://github.com/MuscleMap/MuscleMap with its weights
 musclemap = ["torch", "monai"]
+report = ["pypdf"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
