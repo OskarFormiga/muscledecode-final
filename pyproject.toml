@@ -1,0 +1,12 @@
+[project]
+name = "muscledecode"
+version = "0.1.0"
+description = "Análisis de RM muscular T1 en local. Herramienta de apoyo, no diagnóstico."
+requires-python = ">=3.10"
+dependencies = ["numpy", "SimpleITK"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

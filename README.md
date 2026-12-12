@@ -17,7 +17,7 @@ Por cada bloque: qué hace cada versión, con qué evidencia, qué se queda y po
 
 | # | Bloque | Entrada → salida | Estado |
 |---|---|---|---|
-| 1 | Ingesta DICOM | carpeta del caso → series axiales T1 con geometría | pendiente |
+| 1 | Ingesta DICOM | carpeta del caso → series axiales T1 con geometría | hecho |
 | 2 | Segmentación (MuscleMap) | serie → máscara de etiquetas | pendiente |
 | 3 | Grasa y grado por músculo | imagen + máscara → % grasa, grado 0–4 | pendiente |
 | 4 | Signos y comparador | grados → P1–P7, compatibilidad con las fichas | pendiente |
@@ -31,3 +31,10 @@ Por cada bloque: qué hace cada versión, con qué evidencia, qué se queda y po
 3. `git add` siempre con rutas explícitas. Nunca `git add .` ni `git add -A`. Antes de cada commit, `git status -sb`.
 4. Nada de imágenes ni cabeceras DICOM a servicios en la nube.
 5. Los tests usan solo datos sintéticos.
+
+## Probar
+
+```
+pip install -e .[test]
+pytest
+```
