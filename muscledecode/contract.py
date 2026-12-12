@@ -49,3 +49,34 @@ class MuscleResult:
     series: int | None = None    # where to look: series index and slice of the representative cut
     slice: int | None = None
     area_mm2: float | None = None
+
+
+@dataclass(frozen=True)
+class Finding:
+    """One cell of a disease sheet compared with the patient, with its citation."""
+
+    item: str                    # muscle name or sign id (S1–S11)
+    expected: str                # sheet value: affected / spared / variable, or yes / no for a sign
+    observed: object             # patient's grade (most affected side) or sign value
+    agreement: float             # 1 = fits, 0.5 = partly, 0 = against
+    weight: float
+    citation: str
+    page: object
+
+
+@dataclass(frozen=True)
+class Candidate:
+    disease: str
+    label: str
+    compat: float | None         # 0–100 compatibility, not a probability
+    supports: tuple              # Findings that fit
+    against: tuple               # Findings that penalise
+
+
+@dataclass(frozen=True)
+class Comparison:
+    """Output of the comparator (§4): top candidates and whether the ranking is conclusive."""
+
+    top: tuple
+    conclusive: bool
+    gap: float                   # compat of the 1st minus the 2nd
