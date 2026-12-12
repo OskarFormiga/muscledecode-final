@@ -12,8 +12,8 @@ python -m venv .venv
 .venv\Scripts\activate
 pip install torch==2.4.1 --index-url https://download.pytorch.org/whl/cu121   # CUDA build of torch
 pip install -r ..\MuscleMap\requirements.txt
-pip install -e .[test]
-pytest                                                                        # 10 tests, a few seconds
+pip install -e .[test,report]
+pytest                                                                        # 13 tests, a few seconds
 ```
 
 Check that the GPU is visible: `python -c "import torch; print(torch.cuda.is_available())"` must print `True`.
@@ -44,3 +44,25 @@ It prints one line per case (position of the real disease, its compatibility, th
 **Reference:** the team repo's frozen pipeline put the real disease in the top 3 in 2 of 8 cases (chance ≈ 2.4). Our thresholds were chosen after seeing that result, so this is not a blind validation and must be said at the demo.
 
 Copy only the printed aggregate lines into the project chat. No screenshots, masks or per-muscle tables of a case.
+
+
+## 4. Report with the local LLM (block 5)
+
+Install [Ollama](https://ollama.com) on that PC and, **with internet, before the demo**, download the model:
+
+```powershell
+ollama pull qwen3:8b
+ollama list            # qwen3:8b must appear
+```
+
+Ollama listens on `127.0.0.1:11434`; the code refuses any non-local address, so case data never leaves the PC.
+
+Run one case end to end and print the Catalan report:
+
+```powershell
+python -m muscledecode C:\path\to\cases\lama2 --musclemap ..\MuscleMap --papers "C:\path\to\Muscle Decode\Información" --llm
+```
+
+- `--papers`: the folder with the 54 papers (one subfolder per disease plus `globales`). Building the BM25 index takes ~25 s.
+- Without `--llm`, the two written paragraphs stay as «[A completar per l'especialista]».
+- Sentences removed by the final check (invented citation, grade not matching the table, diagnostic wording) are listed at the end of the report.

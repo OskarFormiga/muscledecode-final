@@ -83,3 +83,21 @@ One entry per block, **before** its code: what A and B do, the evidence, what we
 **Validation:** `validation/evaluate.py`, outside the package: one folder per diagnosis, prints the position of the real disease. Run instructions in `docs/RUN.md`.
 
 **Check:** 2 tests. A textbook profile of each of the 10 sheets ranks its own disease first; without signs, 5 of the 10 are "no concloent" (col6, dmd, ryr1, sma, tpm3 within 5 points of the 2nd).
+
+## Block 5 · Report with local RAG (§5)
+
+**Base:** new code. A's `informe_llm.py` (957 lines) was the only report, but it retrieved only from the sheets (no papers, no BM25). B had no server-side report.
+
+**From A:** the idea of a deterministic Catalan template with gaps for the specialist, and the Ollama client restricted to loopback with no proxies.
+
+**New, as in §5:**
+- `report/library.py`: the 54 local papers cut into ~120-word passages (article + page + disease folder) plus the verified quotes of the sheets, indexed with our own BM25 (~25 lines, no dependency). Literature only.
+- `report/retrieve.py`: query from affected / spared / not evaluable muscles and the top-3 diseases; ~12 passages shared among those diseases and the general papers.
+- `report/writer.py`: the LLM writes only two paragraphs (summary without literature; interpretation with [n] citations).
+- `report/checker.py`: sentence by sentence, removed if it cites a passage not given, gives a muscle a grade different from the table, or uses diagnostic wording. A removed the whole paragraph instead.
+
+**Removed from A (not in §5):** loose-number check, language check, disease aliases, off-table disease list, retries with feedback, P1–P7 section.
+
+**CLI:** `python -m muscledecode <case> --musclemap ... --papers ... [--llm]` prints the report (`docs/RUN.md`).
+
+**Check:** 3 tests (BM25 picks the right passage; checker removes an invented citation, a wrong grade and a diagnosis; report with a fake LLM and without LLM). Locally: the 54 papers give 3,335 passages in 25 s; for textbook LAMA2 and TK2 profiles the first passages come from their own papers (Tan et al., Domínguez-González et al.). The real LLM is tested on the GPU PC (no Ollama here).
