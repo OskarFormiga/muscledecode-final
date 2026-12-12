@@ -23,3 +23,13 @@ class SkippedSeries:
 
     description: str
     reason: str
+
+
+@dataclass(frozen=True)
+class Mask:
+    """Segmentation of one Volume. Output of segmentation (§2), input of quantification (§3)."""
+
+    labels: np.ndarray           # int16 MuscleMap labels, same grid as Volume.data, 0 = background
+    scale: float                 # pediatric scale factor used (§2.1), for traceability
+    model: str
+    warnings: tuple = ()
