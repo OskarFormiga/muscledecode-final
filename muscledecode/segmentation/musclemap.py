@@ -8,6 +8,7 @@ import numpy as np
 from muscledecode.imaging import body_mask
 
 LPS_TO_RAS = np.diag([-1.0, -1.0, 1.0, 1.0])
+CLASS_GROUP = 8      # classes resampled back at once: all of them together do not fit in an 8 GB GPU
 
 
 def _to_nifti(volume, scale):
@@ -17,6 +18,25 @@ def _to_nifti(volume, scale):
     affine[:3, 3] = volume.origin_mm
     affine[:3, :2] *= scale          # the image is not resampled: only the pixel size the model sees
     return np.ascontiguousarray(volume.data.transpose(2, 1, 0)), LPS_TO_RAS @ affine
+
+
+def grouped_argmax(prediction, invert, group=CLASS_GROUP):
+    """argmax over classes of invert(prediction), inverting `group` classes at a time.
+
+    Same labels as inverting every class and taking the argmax (each class is resampled on its own;
+    ties keep the lowest class, like argmax), with a fraction of the memory. Returns (1, x, y, z).
+    """
+    import torch
+
+    best = label = None
+    for start in range(0, prediction.shape[0], group):
+        value, index = torch.as_tensor(invert(prediction[start:start + group])).max(dim=0)
+        if best is None:
+            best, label = value, index
+        else:
+            better = value > best
+            best, label = torch.where(better, value, best), torch.where(better, index + start, label)
+    return label[None]
 
 
 def _remove_background(data_xyz):
@@ -33,7 +53,7 @@ class MuscleMapSegmenter:
         from monai.inferers import SliceInferer
         from monai.networks.layers import Norm
         from monai.networks.nets import UNet
-        from monai.transforms import (AsDiscreted, Compose, CropForegroundd, EnsureTyped, Invertd,
+        from monai.transforms import (Compose, CropForegroundd, EnsureTyped, Invertd,
                                       NormalizeIntensityd, Orientationd, SpatialPadd, Spacingd)
 
         sys.path.insert(0, str(Path(musclemap_dir) / "scripts"))
@@ -57,13 +77,10 @@ class MuscleMapSegmenter:
             SpatialPadd(keys=["image"], spatial_size=(256, 256, 1), method="end", mode="constant"),
             EnsureTyped(keys=["image"]),
         ])
-        self.post = Compose([
-            Invertd(keys="pred", transform=self.pre, orig_keys="image", nearest_interp=False,
-                    to_tensor=True, device=torch.device("cpu")),
-            AsDiscreted(keys="pred", argmax=True),
-            mm_util.SqueezeTransform(keys=["pred"]),
-            mm_util.RemapLabels(keys=["pred"], id_map=to_original),
-        ])
+        self.invert = Invertd(keys="pred", transform=self.pre, orig_keys="image", nearest_interp=False,
+                              to_tensor=True, device=torch.device("cpu"))
+        self.remap = Compose([mm_util.SqueezeTransform(keys=["pred"]),
+                              mm_util.RemapLabels(keys=["pred"], id_map=to_original)])
         model = UNet(spatial_dims=arch["spatial_dims"], in_channels=arch["in_channels"],
                      out_channels=arch["out_channels"], channels=arch["channels"], act=arch["act"],
                      strides=arch["strides"], num_res_units=arch["num_res_units"],
@@ -82,6 +99,10 @@ class MuscleMapSegmenter:
         prepared = self.pre({"image": image})
         with self.torch.inference_mode():
             prediction = self.inferer(prepared["image"].float()[None].to(self.device), self.model)
-        labels = self.post({"pred": prediction[0], "image": prepared["image"]})["pred"]
+
+        def invert(classes):
+            return self.invert({"pred": classes, "image": prepared["image"]})["pred"]
+
+        labels = self.remap({"pred": grouped_argmax(prediction[0], invert)})["pred"]
         labels = self.mm_util.connected_chunks(labels.cpu().numpy().astype(np.int16))
         return labels.transpose(2, 1, 0)       # back to (z, y, x), the Volume grid
