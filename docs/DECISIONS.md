@@ -67,3 +67,19 @@ One entry per block, **before** its code: what A and B do, the evidence, what we
 **Check:** 8 tests (synthetic thigh: healthy muscle grade 0, 50 % infiltrated sector grade 2, femur → thigh, missing rectus femoris → not evaluable). One real case locally: 68 muscle-side results (pelvis 17, thigh 30, leg 21), grades 0:47 · 1:18 · 2:3, 8 unstable at ±10 %, no NA, quantification 6.6 s after segmentation.
 
 **Caveat:** these choices were made after seeing A's 2/8 top-3 result. Any improvement is not a blind validation.
+
+## Block 4 · Comparator (§4)
+
+**Base:** A (`comparador.py`, tested, with citations). B's `compara` was a copy of the same formula.
+
+**Score (unchanged):** for each disease, every sheet cell vs the patient's most affected side: fits 1, partly 0.5, against 0; weight = sheet weight × (0.5 + discriminativeness); signs weigh 3; "variable" cells count 0.5. Compatibility 0–100, not a probability.
+
+**From B:** "no concloent" when the first two are less than 5 points apart (A used a 3-point "indistinguishable" list).
+
+**Removed (not in §4):** A's "none fits" (compat < 80 or < 6 cells), P1–P7 report patterns, asymmetry warnings, decisions echoed in the output. B's ±10 % sensitivity inside the LOO (stability is already reported per muscle in block 3).
+
+**Sheets:** our `patrones_musculares.json` (v1.2). It differs from A's only in `maps_to_report_pattern` of S9, which no comparator reads: it only names the pattern in the report (block 5).
+
+**Validation:** `validation/evaluate.py`, outside the package: one folder per diagnosis, prints the position of the real disease. Run instructions in `docs/RUN.md`.
+
+**Check:** 2 tests. A textbook profile of each of the 10 sheets ranks its own disease first; without signs, 5 of the 10 are "no concloent" (col6, dmd, ryr1, sma, tpm3 within 5 points of the 2nd).

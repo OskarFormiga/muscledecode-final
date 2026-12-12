@@ -22,7 +22,7 @@ For each block: what each version does, with what evidence, what we keep and why
 | 1 | DICOM ingestion | case folder → axial T1 series with geometry | done |
 | 2 | Segmentation (MuscleMap) | series → label mask | done |
 | 3 | Fat and grade per muscle | image + mask → fat %, grade 0–4, signs | done |
-| 4 | Signs and comparator | grades → S1–S11, compatibility with the disease sheets | pending |
+| 4 | Comparator | grades + signs → compatibility with the disease sheets, top 3 | done |
 | 5 | Report | case → Catalan report with verified citations | pending |
 | 6 | Interface | Catalan viewer | pending |
 
@@ -40,3 +40,5 @@ For each block: what each version does, with what evidence, what we keep and why
 pip install -e .[test]
 pytest
 ```
+
+To run the whole pipeline on the 8 labelled cases, see [`docs/RUN.md`](docs/RUN.md).
