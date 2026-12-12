@@ -40,7 +40,6 @@ svg.i{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 .nav a:hover{background:var(--hov)}
 .nav a[aria-current="page"]{background:var(--acc-bg);color:var(--ink)}
 .lbl{display:flex;align-items:center;gap:7px;margin:18px 8px 6px;font-size:10.5px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:var(--acc)}
-.lbl::before{content:"";width:8px;height:8px;flex:none;background:conic-gradient(var(--acc) 25%,transparent 0 50%,var(--acc) 0 75%,transparent 0);background-size:4px 4px}
 .lbl small{font-weight:400;letter-spacing:0;color:var(--faint);font-size:11px;text-transform:none}
 .ptr{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:4px 6px;border-radius:6px;color:#3b4048;font-size:12.5px}
 .ptr:hover{background:var(--hov)}
@@ -82,7 +81,6 @@ svg.i{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 .ph{display:flex;align-items:center;gap:10px;height:26px;padding:0 2px}
 .ph .lbl{margin:0}
 .pane:not(.on) .ph .lbl{color:var(--mut)}
-.pane:not(.on) .ph .lbl::before{background:conic-gradient(#a6abb3 25%,transparent 0 50%,#a6abb3 0 75%,transparent 0);background-size:4px 4px}
 .ph .hint{color:var(--faint);font-size:11.5px}
 .vp{position:relative;flex:1;min-height:0;background:var(--v-bg);border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1px var(--line2)}
 .pane.on .vp{box-shadow:0 0 0 1.5px var(--acc)}
@@ -127,7 +125,16 @@ svg.i{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 .fhd .lbl{margin:0}
 .flog{overflow:auto;padding:12px 14px}
 .flog .chat{margin:0}
-.fchat .compose{max-width:none;margin:8px;box-shadow:none}
+.fchat .compose{max-width:none;margin:6px 8px 8px;box-shadow:none}
+.ffoot{border-top:1px solid var(--line);padding:8px 10px 0}
+.ffoot .sugg{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;margin:0;padding-bottom:2px;scrollbar-width:none}
+.ffoot .sugg button{flex:none;white-space:nowrap}
+.fst{display:flex;align-items:center;gap:8px;margin-top:7px;font-size:10.5px;color:var(--faint)}
+.fst .mode{flex:none;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line2);border-radius:10px;padding:1px 7px;color:var(--mut);font-weight:500}
+.fst .mode i{width:6px;height:6px;border-radius:50%;background:#b6bcc6}
+.fst .mode.on{border-color:#bfe0c9;background:#f1f9f3;color:#2f7a48}.fst .mode.on i{background:#2f8a50}
+.fst .mode.off{border-color:#f0dcb0;background:#fdf8ec;color:#8a5a00}.fst .mode.off i{background:#e0a23a}
+.fst .disc{line-height:1.35}
 #vwImg{padding-bottom:0} .doc{padding-bottom:40px}
 /* barra d'eines */
 .crumbtxt{display:flex;align-items:center;gap:8px;min-width:0}
@@ -156,6 +163,9 @@ svg.i{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 .pcell{position:relative;border:1px solid var(--line);border-radius:6px;padding:12px 4px 4px;display:flex;justify-content:center;background:#fff}
 .pcell canvas{display:block;width:100%;height:auto;max-height:190px;object-fit:contain;cursor:pointer}
 .pcell .pD,.pcell .pE{position:absolute;top:1px;font-size:10px;color:var(--faint)} .pcell .pD{left:6px} .pcell .pE{right:6px}
+#patro .pgrid{max-width:none;gap:10px 14px} #patro .pcell{padding:16px 8px 8px}
+#patro .pcell canvas{max-height:360px} #patro .pgrid .ph2{font-size:13px} #patro .pgrid .prl{font-size:13px;color:var(--ink)}
+#patro .pcell .pD,#patro .pcell .pE{font-size:11.5px;top:3px}
 .pic .mu{stroke:#fff;stroke-width:1;cursor:pointer}
 .pic .mu:hover{stroke:#1f2328;stroke-width:2}
 .pic .mu.ko{stroke:#b3382b;stroke-width:2.2}
@@ -241,9 +251,29 @@ textarea.inp{min-height:60px;resize:vertical;font:inherit}
 .chat{display:flex;flex-direction:column;gap:16px;margin-top:6px}
 .q{align-self:flex-end;background:#f4f5f7;border-radius:10px;padding:8px 12px;max-width:80%}
 .a p{margin:0 0 6px}
-.cite{border-left:2px solid #d3d7dd;padding:1px 0 1px 10px;margin:6px 0 0;color:#3a3f46;font-size:12.5px}
-.cite small{display:block;color:var(--mut);font-size:11.5px}
-.via{color:var(--faint);font-size:11.5px}
+.a{font-size:13px;line-height:1.55;color:var(--ink)}
+.a .w{opacity:0;transition:opacity .18s}.a .w.on{opacity:1}
+.cn{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 4px;margin:0 1px;border-radius:9px;background:#e8eefc;color:var(--acc);font:600 10.5px/1 var(--sans);vertical-align:1px;cursor:pointer;border:0}
+.cn:hover,.cn.on{background:var(--acc);color:#fff}
+.typing{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:12px}
+.typing i{width:6px;height:6px;border-radius:50%;background:#9aa1ab;animation:tp 1.2s infinite ease-in-out}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+.typing span{margin-left:4px}
+@keyframes tp{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.srcs{margin-top:8px;border-top:1px solid var(--line);padding-top:6px;opacity:0;transition:opacity .3s}.srcs.on{opacity:1}
+.srcs .sh{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-weight:600;margin-bottom:2px}
+.src{display:grid;grid-template-columns:16px minmax(0,1fr);gap:0 7px;padding:4px 4px;margin:0 -4px;border-radius:5px;cursor:pointer;transition:background .2s}
+.src+.src{border-top:1px solid #f2f3f5}
+.src:hover{background:var(--hov)}.src.hl{background:#f1f5fe}
+.src .n{width:16px;height:16px;border-radius:50%;background:#e8eefc;color:var(--acc);font:600 9.5px/16px var(--sans);text-align:center;margin-top:1px}
+.src .r{font-size:11.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.src .r b{font-weight:600}
+.src .r .tg{margin-left:5px;color:var(--faint);font-size:10.5px}
+.src .r .tg::before{content:"· "}
+.src .sq{grid-column:2;font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.src.open .sq{white-space:normal;color:#4a4f57}
+.srcs .altres summary{font-size:11.5px;color:var(--mut);cursor:pointer;margin:2px 0 6px}
+.via{color:var(--faint);font-size:11px;margin-top:6px}
+@media (prefers-reduced-motion:reduce){.a .w,.srcs{opacity:1;transition:none}.typing i{animation:none}}
 .sugg{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
 .sugg button{border:1px solid var(--line2);border-radius:14px;padding:3px 10px;color:var(--mut);font-size:12px}
 .sugg button:hover{color:var(--ink);border-color:#c9cdd3}
@@ -376,28 +406,86 @@ button.g:hover{box-shadow:0 0 0 1.5px #1f2328}
 .box{background:#fff;border-radius:12px;width:min(520px,94vw);max-height:88vh;overflow:auto;padding:18px 22px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 .box h3{margin:0 0 10px;font-size:15px;font-weight:600;display:flex;align-items:center}
 kbd{font:11.5px ui-monospace,Consolas,monospace;border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:#fafbfc}
-#prev{position:fixed;inset:0;z-index:45;background:rgba(20,22,26,.4);display:none;overflow:auto;padding:20px}
+#prev{position:fixed;inset:0;z-index:45;background:#e4e5e8;display:none;overflow:auto;padding:0 0 40px}
 #prev.on{display:block}
-#prev .pbar{position:sticky;top:0;display:flex;gap:8px;justify-content:flex-end;max-width:820px;margin:0 auto 10px}
-#informe{background:#fff;color:#111;max-width:820px;margin:0 auto;padding:30px 36px;border-radius:6px;font:13px/1.45 var(--sans);box-shadow:0 10px 40px rgba(0,0,0,.2)}
-#informe h1{font-family:var(--disp);color:var(--acc);font-size:22px;letter-spacing:1px;text-transform:uppercase;margin:0}
-#informe h2{font-size:12.5px;font-weight:600;border-bottom:1px solid #ddd;padding-bottom:3px;margin:16px 0 6px}
-#informe .hd{display:flex;justify-content:space-between;gap:20px;border-bottom:1.5px solid #111;padding-bottom:8px}
-#informe .two{display:grid;grid-template-columns:1fr 1fr;gap:22px}
-#informe table{border-collapse:collapse;width:100%}
-#informe td{border-bottom:1px solid #eee;padding:2px 4px;font-size:12px}
-#informe .g{width:24px;height:15px;font-size:10px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-#informe .bar{height:4px;background:#e8e8e8;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-#informe .bar i{display:block;height:100%;background:var(--acc)}
-#informe img{max-width:100%;border-radius:4px}
-#informe .disc,#informe .sigbox{border:1px solid #ccc;border-radius:6px;padding:8px 10px;margin-top:12px;font-size:12px}
-#informe .sigbox{min-height:58px}
+#prev .pbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:9px 20px;background:#1f2328;color:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25)}
+#prev .pbar .t{font-size:12.5px;color:#c9cdd3}
+#prev .pbar .grow{flex:1}
+#prev .pbar .btn{background:transparent;color:#fff;border-color:#4a4f57}
+#prev .pbar .btn:hover{background:#2f343b}
+#prev .pbar .btn.pri{background:#fff;color:#1f2328;border-color:#fff}
+#informe{box-sizing:border-box;width:210mm;min-height:297mm;margin:24px auto 0;padding:15mm 16mm 12mm;background:#fff;color:#111;box-shadow:0 2px 14px rgba(0,0,0,.14);
+  font:9.5pt/1.45 Arial,"Helvetica Neue",Helvetica,sans-serif;display:flex;flex-direction:column}
+#informe *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#informe .rh{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;padding-bottom:8px;border-bottom:2px solid #111}
+#informe .org b{display:block;font-size:15pt;letter-spacing:.2px}
+#informe .org span{display:block;font-size:8.5pt;color:#444;margin-top:1px}
+#informe .idt{border-collapse:collapse;font-size:8.5pt}
+#informe .idt th{text-align:left;font-weight:normal;color:#555;background:#f1f2f3;border:1px solid #b9bcc1;padding:2px 7px;white-space:nowrap}
+#informe .idt td{border:1px solid #b9bcc1;padding:2px 9px;font-weight:bold;min-width:120px}
+#informe .band{margin:10px 0 2px;padding:5px 10px;background:#f1f2f3;border-left:4px solid #23395b;font-weight:bold;font-size:10pt;text-transform:uppercase;letter-spacing:.4px}
+#informe .band small{display:block;text-transform:none;letter-spacing:0;font-weight:normal;font-size:8.5pt;color:#555}
+#informe h2{font-size:8.5pt;font-weight:bold;text-transform:uppercase;letter-spacing:.7px;color:#23395b;border-bottom:1px solid #23395b;padding-bottom:2px;margin:13px 0 6px}
+#informe p{margin:0 0 5px}
+#informe .sec{break-inside:avoid}
+#informe .two{display:grid;grid-template-columns:1.05fr 1fr;gap:18px}
+#informe .gt{border-collapse:collapse;width:100%;font-size:8.5pt}
+#informe .gt th{text-align:left;background:#f1f2f3;border-bottom:1px solid #8a8e94;padding:2px 6px;font-weight:bold}
+#informe .gt th.c,#informe .gt td.c{text-align:center;width:38px}
+#informe .gt td{border-bottom:1px solid #e2e3e5;padding:1.5px 6px}
+#informe .gt tr.rg td{font-weight:bold;background:#fafafa;color:#23395b}
+#informe .g{width:24px;height:14px;font-size:8pt;border-radius:2px}
+#informe dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0;font-size:9pt}
+#informe dt{color:#555}
+#informe dd{margin:0}
+#informe .cand{display:grid;grid-template-columns:16px 1fr 58px 90px;gap:8px;align-items:center;padding:3px 0;border-bottom:1px solid #eceded}
+#informe .cand .v{text-align:right;font-weight:bold}
+#informe .bar{height:5px;background:#e6e7e9}
+#informe .bar i{display:block;height:100%;background:#23395b}
+#informe .qc{font-size:8.5pt;color:#333;margin:3px 0 0 24px;padding-left:8px;border-left:2px solid #d0d3d8}
+#informe .qc i{color:#666}
+#informe img{max-width:100%;display:block}
+#informe .cap{font-size:8pt;color:#555;margin-top:3px}
+#informe .pic .lnk{display:none}
+#informe .note2{font-size:8.5pt;color:#555}
+#informe .disc{border:1px solid #b9bcc1;background:#fafafa;padding:6px 9px;margin-top:12px;font-size:8pt;color:#333}
+#informe .firma{display:grid;grid-template-columns:1.4fr .8fr .7fr 1.1fr;gap:12px;margin-top:14px;font-size:8pt;color:#555}
+#informe .firma div{border-top:1px solid #111;padding-top:3px;min-height:34px}
+#informe .firma .ok{grid-column:1/-1;border:0;color:#111;font-size:9pt}
+#informe .acc{height:5px;background:#23395b;margin:-15mm -16mm 12mm}
+#informe .org{display:flex;align-items:center;gap:10px}
+#informe .mk{width:34px;height:34px;flex:none}
+#informe .mk circle{fill:#23395b}
+#informe .mk circle.o{fill:#fff}
+#informe .tec{font-size:8.5pt;color:#444;margin:6px 0 0}
+#informe .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0 2px}
+#informe .kp{border:1px solid #d6d8dc;border-top:3px solid #8a8e94;padding:5px 7px 6px;border-radius:2px}
+#informe .kp b{display:block;font-size:15pt;line-height:1.1}
+#informe .kp b small{font-size:8pt;font-weight:normal;color:#555}
+#informe .kp span{display:block;font-size:7.5pt;color:#555;margin-top:2px}
+#informe .kp.k3{border-top-color:var(--g3)} #informe .kp.k0{border-top-color:#7fb58c} #informe .kp.kn{border-top-color:#b9bcc1} #informe .kp.kt{border-top-color:#23395b;background:#f4f6fa}
+#informe figure{margin:0 0 8px}
+#informe figcaption{font-size:7.5pt;color:#555;margin-top:3px}
+#informe .sub{font-size:7.5pt;font-weight:bold;text-transform:uppercase;letter-spacing:.5px;color:#555;margin:8px 0 3px}
+#informe .dist{display:flex;height:12px;border-radius:2px;overflow:hidden;background:#eee}
+#informe .dist i{display:block;height:100%}
+#informe .dl{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:7.5pt;color:#444;margin-top:3px}
+#informe .dl i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px;vertical-align:-1px}
+#informe .g0{background:var(--g0)} #informe .g1{background:var(--g1)} #informe .g2{background:var(--g2)} #informe .g3{background:var(--g3)} #informe .g4{background:var(--g4);color:#fff}
+#informe .na{background:repeating-linear-gradient(45deg,#9a9ea5 0 2px,#d9dbdf 2px 5px)}
+#informe .chips{display:flex;flex-wrap:wrap;gap:3px}
+#informe .ch{font-size:7.5pt;padding:1px 6px;border-radius:9px;white-space:nowrap}
+#informe .ch b{margin-left:2px}
+#informe .ch.na{background:#eceef1;color:#333}
+#informe .none{font-size:8pt;color:#777}
+#informe .peu{margin-top:auto;padding-top:8px;border-top:1px solid #8a8e94;display:flex;justify-content:space-between;gap:12px;font-size:7.5pt;color:#555}
 @media print{
   @page{size:A4;margin:14mm}
   html,body{background:#fff!important;height:auto}
   .app,.modal,#tip,#prev .pbar,#hover,.pop{display:none!important}
   #prev{position:static;display:block!important;padding:0;background:#fff;overflow:visible}
-  #informe{max-width:none;padding:0;box-shadow:none}
+  #informe{width:auto;min-height:0;margin:0;padding:0;box-shadow:none;display:block}
+  #informe .peu{margin-top:14px}
 }
 @media (max-width:1250px){ .app{--sw:180px;--pw:280px} .app.noside{--sw:0px} .app.nopanel,.app.dxv{--pw:0px} .opc input{width:60px} }
 
@@ -459,17 +547,18 @@ kbd{font:11.5px ui-monospace,Consolas,monospace;border:1px solid var(--line2);bo
 #docDx .docin{max-width:1180px}
 .vtag{margin-left:10px;font-size:11px;color:var(--faint);border:1px solid var(--line2);border-radius:4px;padding:0 5px}
 .dxl{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:18px;align-items:start;margin:6px 0 16px}
-.dxs{position:sticky;top:0;border:1px solid var(--line);border-radius:8px;padding:8px}
-.dxs .sh{font-size:11.5px;color:var(--mut);padding:2px 4px 6px}
-.alt{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:2px 6px;align-items:center;width:100%;padding:6px 6px 7px;border-radius:6px;font-size:12.5px}
+.dxs{position:sticky;top:0;border:1px solid var(--line);border-radius:8px;padding:6px 0 4px;background:#fff;overflow:hidden}
+.dxs .sh{display:flex;justify-content:space-between;font-size:10.5px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--mut);padding:2px 10px 7px}
+.alt{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:18px minmax(0,1fr) 36px;gap:3px 8px;align-items:center;width:100%;padding:7px 8px 8px;border-top:1px solid #f0f1f3;font-size:12.5px}
 .alt:hover{background:var(--hov)}
-.alt.on{background:var(--acc-bg);box-shadow:inset 2px 0 0 var(--acc)}
+.alt.on{background:var(--acc-bg);box-shadow:inset 3px 0 0 var(--acc)}
+.alt .ab{grid-column:2/4;height:5px;background:#eef0f3;border-radius:2px;overflow:hidden}
+.alt .ab i{display:block;height:100%;background:#b6bcc6}
 .alt.on .an{font-weight:600}
 .alt .rk{color:var(--faint);font-size:11.5px}
 .alt .an{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .alt .sc{color:var(--faint);margin-left:2px}
-.alt .av{font-weight:600}
-.alt .strip{grid-column:2/4;height:4px}
+.alt .av{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
 .alt:focus-visible{outline:2px solid var(--acc)}
 .dxm{min-width:0}
 .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:8px}
@@ -564,6 +653,7 @@ kbd{font:11.5px ui-monospace,Consolas,monospace;border:1px solid var(--line2);bo
 .dxhd h1{font-size:18px;font-weight:600;margin:0;color:var(--ink);letter-spacing:0}
 .dxhd .pc{font-size:13px;color:var(--mut)}
 .dxhd .sub{font-size:12px;color:var(--mut)}
+.rsm .rmj{margin-left:auto;margin-right:6px;font-size:10.5px;font-weight:400;color:var(--mut);text-transform:none;letter-spacing:0}
 .rsm{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:0 0 16px;background:#fbfbfc}
 .rsm .rh{font-size:12px;font-weight:600;margin-bottom:4px}.rsm .rh span{font-weight:400;color:var(--faint)}
 .rsm .rr{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;font-size:12.5px;padding:4px 0;border-top:1px solid #f0f1f3;align-items:baseline}
@@ -579,7 +669,15 @@ kbd{font:11.5px ui-monospace,Consolas,monospace;border:1px solid var(--line2);bo
 
 .rsm .rh{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;font-weight:600;margin-bottom:6px}
 .rsm .lead{margin:0 0 12px;font-size:13.5px;line-height:1.6;color:#2b3036}
-.rsm .rgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.rsm .rgrid{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.rsm .rrow{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:7px 0;border-bottom:1px solid var(--line);align-items:start}
+.rsm .rn{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12.5px;font-weight:600;padding-top:2px}
+.rsm .rn b{min-width:30px;text-align:center;border-radius:4px;padding:1px 5px;font-size:11.5px;font-variant-numeric:tabular-nums}
+.rsm .rcs{display:flex;flex-direction:column;gap:4px}
+.rsm .cpi{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.rsm .cn2{display:inline-flex;align-items:center;gap:5px;min-width:118px;font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+.rsm .dot{width:7px;height:7px;border-radius:50%;background:#c3c6cc}
+.rsm .dot.afectat{background:#c0473a} .rsm .dot.mixt{background:#e0a23a} .rsm .dot.conservat{background:#5aa66e}
 .rsm .rcol{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
 .rsm .rcol header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:13px;font-weight:600}
 .rsm .rcol header b{min-width:38px;text-align:center;border-radius:4px;padding:2px 6px;font-size:12.5px;font-weight:600;color:#1f2328;font-variant-numeric:tabular-nums}
@@ -742,8 +840,8 @@ details.sec[data-sec="tall"]>summary{white-space:nowrap}
     <section class="view" id="vwDx" hidden>
       <div class="doc" id="docDx"><div class="docin">
         <div class="dxhd"><h1>Prediagnòstic orientatiu</h1><span class="pc" id="dxPac"></span><span class="grow"></span><span class="sub">Compatibilitat 0–100 amb patrons publicats · no és probabilitat ni diagnòstic</span></div>
-        <div id="resum" class="rsm"><p class="empty">—</p></div>
         <div id="top"><p class="empty">—</p></div>
+        <div id="resum" class="rsm"><p class="empty">—</p></div>
         <div class="lbl h3">Patró muscular</div>
         <div id="patro" class="pic"><p class="empty">—</p></div>
         <div class="lim">Limitacions<ul><li>Greix estimat per intensitat T1, no Dixon.</li><li>MuscleMap està entrenat en adults: els músculs molt infiltrats poden no segmentar-se (NA).</li><li>Un cas per malaltia a la cohort: el rànquing és orientatiu.</li><li>Signes S1–S3 experimentals.</li></ul></div>
@@ -754,8 +852,9 @@ details.sec[data-sec="tall"]>summary{white-space:nowrap}
     <div class="fchat" id="fchat">
       <div class="fbody" id="fbody" hidden>
         <div class="fhd"><span class="lbl">Preguntes</span><span class="grow"></span><button class="ib" id="bChatMin" title="Minimitzar" aria-label="Minimitzar">–</button></div>
-        <div class="flog" id="flog"><div class="chat" id="chat" aria-live="polite"></div><div class="sugg" id="sugg"></div>
-          <p class="note" id="llmMode" style="text-align:center">Respostes per recuperació de cites de les fitxes (sense LLM).</p></div>
+        <div class="flog" id="flog"><div class="chat" id="chat" aria-live="polite"></div></div>
+        <div class="ffoot"><div class="sugg" id="sugg"></div>
+          <div class="fst"><span class="mode" id="llmMode" title="Tot es processa en aquest ordinador; res surt a internet"><i></i>Local</span><span class="disc">Eina de suport, no és un diagnòstic. Verifiqueu sempre les fonts.</span></div></div>
       <form class="compose" id="askF" autocomplete="off">
           <input id="askI" placeholder="Pregunta sobre el cas o la literatura" aria-label="Pregunta">
           <button class="send" type="submit" aria-label="Enviar"><svg class="i" style="stroke:#fff"><use href="#i-send"/></svg></button>
@@ -804,7 +903,7 @@ details.sec[data-sec="tall"]>summary{white-space:nowrap}
     <p class="note">D = dreta, E = esquerra del pacient. La dreta del pacient és a l'esquerra de la imatge.</p>
   </div>
 </div>
-<div id="prev" role="dialog" aria-modal="true" aria-label="Informe"><div class="pbar"><button class="btn pri" id="bPrint">Imprimir</button><button class="btn" id="bPrevX">Tanca</button></div><div id="informe"></div></div>
+<div id="prev" role="dialog" aria-modal="true" aria-label="Informe"><div class="pbar"><span class="t">Vista prèvia de l'informe · A4</span><span class="grow"></span><button class="btn" id="bPrevX" title="Tancar (Esc)">Tancar</button><button class="btn pri" id="bPrint">Imprimir o desar en PDF</button></div><div id="informe"></div></div>
 <div id="tip" role="tooltip"></div>
 
 <script>
@@ -1212,7 +1311,7 @@ function statsTall(){
    Panell dret contextual
    ====================================================================== */
 const SECS={seg:[["mus","Músculs en aquest tall"],["os","Ossos i mesures"],["av","Avisos de segmentació"]],
-  ff:[["merc","Escala Mercuri"],["tall","Greix per múscul"],["pic","Pictograma del pacient"]],
+  ff:[["merc","Escala Mercuri"],["tall","Greix per múscul"],["pic","Tall representatiu per regió"]],
   dx:[["gdx","Graus del pacient"]]};
 const nomSec=k=>Object.values(SECS).flat().find(s=>s[0]===k)[1];
 const SECINFO={mus:"Músculs segmentats per MuscleMap en aquest tall, amb l'àrea (cm²) de cada costat. «no det.»: múscul esperat que no s'ha detectat (no avaluable). Clic per marcar-los a la imatge.",
@@ -1220,7 +1319,7 @@ const SECINFO={mus:"Músculs segmentats per MuscleMap en aquest tall, amb l'àre
   av:"Músculs que s'esperen a aquesta altura i que MuscleMap no ha trobat. Es tracten com a no avaluables (probable grau alt).",
   merc:"Escala de Mercuri: grau 0 (normal) a 4 (substitució completa per greix). Aquí s'estima a partir del % de greix calculat per la intensitat T1.",
   tall:"Grau: grau Mercuri D/E de cada múscul a tot el pacient (clic per corregir-lo).\n% tall: greix de cada múscul en el tall actual, acolorit pel grau equivalent.",
-  pic:"Talls reals del pacient pintats segons el grau de cada múscul.",
+  pic:"Per a cada regió (pelvis, cuixa, cama) es tria el tall del pacient on la segmentació troba més músculs, i cada múscul es pinta amb el seu grau de Mercuri (el del pacient sencer). Clic en un múscul per corregir-ne el grau; «Obrir tall» el mostra a la imatge.",
   gdx:"Graus Mercuri del pacient."};
 function sec(k,small,body){ if(S.hid.has(k)) return ""; return `<details class="sec" data-sec="${k}"${S.closed.has(k)?"":" open"}><summary class="lbl">${nomSec(k)}${SECINFO[k]?`<span class="inf" tabindex="0" data-tip="${esc(SECINFO[k])}" onclick="event.preventDefault();event.stopPropagation()">i</span>`:""}${small!==""&&small!=null?(typeof small==="number"?`<span class="cnt" title="${small} elements">${small}</span>`:` <small>${small}</small>`):""}${S.sel.size&&(k==="mus"||k==="tall")?`<button class="desel" title="Desmarcar tots (${S.sel.size} marcats) · Esc" aria-label="Desmarcar tots">−</button>`:""}</summary><div>${body}</div></details>`; }
 function ctxPanell(){ return S.vw==="dx"?"dx":S.focus; }
@@ -1267,7 +1366,7 @@ function pintaPanell(){
     const ms=st.filter(s=>!s.e.os&&s.ff!=null).sort((a,b)=>b.ff-a.ff);
     const pac=S.ffm!=="tall", sw=`<span class="seg2 sm" role="tablist"><button data-ffm="pac" aria-pressed="${pac}" title="Grau Mercuri D/E de tot el pacient (clic per corregir)">Grau</button><button data-ffm="tall" aria-pressed="${!pac}" title="% de greix de cada múscul en aquest tall (${S.g+1})">% tall</button></span>`;
     h+=sec("tall","",pac?`<div id="graus">${taulaGraus()}</div>`:taulaPct(ms)).replace("</summary>",sw+"</summary>");
-    if(S.dades) h+=sec("pic","",`<div class="pic" id="picFF"></div>`);
+    if(S.dades) h+=sec("pic","",`<p class="note" style="margin:0 0 6px">De cada regió, el tall real amb més músculs segmentats, pintat pel grau de Mercuri.</p><div class="pic" id="picFF"></div><div class="pkey">${[0,1,2,3,4].map(g=>`<span><i style="background:${GCOL[g]}"></i>${g}</span>`).join("")}<span><i style="background:repeating-linear-gradient(45deg,#787878 0 2px,#c8ccd2 2px 6px)"></i>NA</span></div>`);
   }
   P.innerHTML=h.replace(/(<div class="pt">[\s\S]*?<\/div>)/,"$1"+blocSel())+totesAmagades(); if($("picFF")) muntaPic($("picFF"),[colPac()],null); lligaPanell(P);
 }
@@ -1360,7 +1459,7 @@ function obreEditor(id,c,anchor){
 }
 
 const GCOL=["#d5ead8","#c3dc98","#efd277","#eaa064","#c0473a"];
-/* Pictograma del pacient fet amb la seva pròpia segmentació: per regió, el tall amb més músculs segmentats, pintat per grau */
+/* Tall representatiu per regió, de la pròpia segmentació del pacient: el tall amb més músculs segmentats, pintat per grau */
 let REPR={};
 const REGS=[["pelvis","Pelvis"],["cuixa","Cuixa"],["cama","Cama"]];
 function avaluaRepr(g,t){ const e=S.pila[g], reg=regioTall(e); if(!["pelvis","cuixa","cama"].includes(reg)) return; const info=S.infos[e.k], c=t.capa, vist=new Set();
@@ -1392,12 +1491,12 @@ function picCanvas(reg,col,dz){
 function muntaPic(box,cols,dz){
   const el=(tag,cls,txt)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; };
   if(!Object.keys(REPR).length){ box.append(el("p","empty","Preparant el pictograma a partir de la segmentació…")); return; }
-  const grid=el("div","pgrid"); grid.style.gridTemplateColumns=`52px repeat(${cols.length},minmax(0,1fr))`; grid.append(el("div")); cols.forEach(c=>grid.append(el("div","ph2",c.titol)));
+  const grid=el("div","pgrid"); grid.style.gridTemplateColumns=`86px repeat(${cols.length},minmax(0,1fr))`; grid.append(el("div")); cols.forEach(c=>grid.append(el("div","ph2",c.titol)));
   for(const [reg,nom] of REGS){ const R=REPR[reg], lab=el("div","prl"); lab.append(el("div",null,nom));
-    if(R){ const a=el("span","lnk",`tall ${R.g+1}`); a.onclick=()=>{ vista("img"); vesA(R.g); }; lab.append(a); } grid.append(lab);
+    if(R){ const a=el("button","lnk",`Obrir tall ${R.g+1}`); a.type="button"; a.title=`Mostra el tall ${R.g+1} de ${S.pila.length} a la imatge`; a.onclick=()=>{ vista("img"); vesA(R.g); }; lab.append(a); } grid.append(lab);
     for(const col of cols){ const cell=el("div","pcell"), r=picCanvas(reg,col,dz);
-      if(!r){ cell.append(el("span","empty","sense talls")); grid.append(cell); continue; }
-      cell.append(r.cv, el("span","pD","D"), el("span","pE","E"));
+      if(!r){ const n=el("span","empty",`Cap tall de ${nom.toLowerCase()}`); n.title="Cap tall de l'estudi s'ha classificat en aquesta regió: no s'ha adquirit, la sèrie s'ha exclòs o la segmentació no hi troba els ossos."; cell.append(n); grid.append(cell); continue; }
+      const pD=el("span","pD","D"), pE=el("span","pE","E"); pD.title="Dreta del pacient"; pE.title="Esquerra del pacient"; cell.append(r.cv, pD, pE);
       const lbl=ev=>{ const b=r.cv.getBoundingClientRect(), x=Math.floor((ev.clientX-b.left)/b.width*r.cv.width)+r.x0, y=Math.floor((ev.clientY-b.top)/b.height*r.cv.height)+r.y0, l=r.R.t.capa[(y*r.R.t.w+x)*4];
         return l?{e:r.R.info.etiquetes[l-1], o:r.v[l-1]}:null; };
       r.cv.addEventListener("mousemove",ev=>{ const L=lbl(ev); if(!L||L.o.os){ delete r.cv.dataset.tip; $("tip").style.display="none"; return; } r.cv.dataset.tip=L.o.tip; mostraTip(r.cv,ev.clientX,ev.clientY); });
@@ -1412,7 +1511,7 @@ function pintaPatro(){
     <div class="pkey">${[0,1,2,3,4].map(g=>`<span><i style="background:${GCOL[g]}"></i>${g}</span>`).join("")}<span><i style="background:repeating-linear-gradient(45deg,#787878 0 2px,#c8ccd2 2px 6px)"></i>NA</span><span><i style="background:#e2e5ea"></i>sense grau</span>
       <span>Esperat: <i style="background:${GCOL[3]};margin-left:4px"></i>afectat <i style="background:${GCOL[0]};margin-left:6px"></i>conservat <i style="background:repeating-linear-gradient(45deg,#787878 0 2px,#ecc896 2px 6px);margin-left:6px"></i>variable</span>
       <span><i style="border:2px solid #b3382b;background:#fff"></i>discordant</span></div>
-    <p class="note">Talls reals del pacient (per regió, el que té més músculs segmentats), pintats per grau. Els músculs no segmentats no hi surten. Clic en un múscul del pacient per corregir-ne el grau.</p>`;
+    <p class="note">De cada regió, el tall real del pacient amb més músculs segmentats, pintat pel grau de Mercuri; a la dreta, el que espera la fitxa. D/E = dreta/esquerra del pacient. Clic en un múscul del pacient per corregir-ne el grau.</p>`;
   muntaPic($("patroG"),[colPac(),...(dz?[colEsp(dz)]:[])],dz);
   }
 
@@ -1423,7 +1522,7 @@ const nomSigne = id => F.signs.find(s=>s.id===id)?.label_ca || id;
 const curt = nom => String(nom).split(" (")[0];
 function cita(dis, muscle, sign){
   const c = sign ? F.sign_cells.find(x=>x.disease===dis&&x.sign===sign) : F.cells.find(x=>x.disease===dis&&x.muscle===muscle);
-  return c ? {ref:F.refs.find(r=>r.id===c.ref)?.cite||c.ref, pag:c.page, quote:c.quote, file:F.refs.find(r=>r.id===c.ref)?.file} : null;
+  return c ? {ref:F.refs.find(r=>r.id===c.ref)?.cite||c.ref, pag:c.page, quote:c.quote, malaltia:dis, file:F.refs.find(r=>r.id===c.ref)?.file} : null;
 }
 function tipCita(r, x, sign){
   const c=cita(r.id, x.m, sign?x.s:null);
@@ -1445,16 +1544,17 @@ function resumCas(d){
   const mitj=Object.fromEntries(Object.entries(perReg).map(([k,v])=>[k,v.reduce((a,b)=>a+b,0)/v.length]));
   return {af, co, na, asi, mitj};
 }
+const modeLLM=(c,t,tt)=>{ const m=$("llmMode"); m.className="mode "+c; m.title=tt; m.innerHTML=`<i></i>${esc(t)}`; };
 let LLM_OK = null;   // null = encara no provat; false = no disponible en aquesta sessió
 async function preguntarLLM(context, pregunta){
   if(LLM_OK!==false){
     try{
       const r=await fetch("/api/m/llm", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({context:{pacient:context.pacient, correccions:S.cor[S.pac]||{}}, pregunta})});
-      if(r.ok){ const j=await r.json(); LLM_OK=true; $("llmMode").textContent="Respostes del LLM local, verificades frase a frase, amb passatges dels articles.";
-        return {text:[].concat(j.resposta||"").map(esc), fonts:j.fonts||[], via:"LLM local (bloc 5)"}; }
+      if(r.ok){ const j=await r.json(); LLM_OK=true; modeLLM("on","LLM local","Respostes del LLM local (en aquest ordinador), verificades frase a frase, amb passatges dels articles.");
+        return {text:[].concat(j.resposta||"").map(esc), fonts:j.fonts||[], via:"LLM local"}; }
       LLM_OK=false;   // 404 (no definit), 501 (servidor sense POST)… → recuperació
     }catch(e){ LLM_OK=false; }
-    $("llmMode").textContent="LLM local no disponible: respostes per recuperació de cites de les fitxes.";
+    modeLLM("off","Sense LLM · cites","LLM local no disponible: respostes per recuperació de cites de les fitxes.");
   }
   return recuperacio(context, pregunta);
 }
@@ -1572,6 +1672,17 @@ const SIGDEF={S1:{r:"Detectat a la imatge: vora de greix al vast lateral amb el 
   S9:{r:"Recte femoral ≤ 1 i els tres vastos ≥ 2",m:["rectus_femoris","vastus_lateralis","vastus_intermedius","vastus_medialis"]},
   S10:{r:"Mitjana de gluti mitjà i menor > gluti major",m:["gluteus_medius","gluteus_minimus","gluteus_maximus"]},
   S11:{r:"Sartori ≥ 2 i gràcil ≤ 1",m:["sartorius","gracilis"]}};
+/* Des del prediagnòstic: obre la imatge al tall on es va graduar el múscul més afectat, el marca (D i E) i amplia el mapa de greix */
+const SIG_IMG={S1:["vastus_lateralis"],S2:["rectus_femoris"],S3:["soleus","medial_gastrocnemius","lateral_gastrocnemius"]};
+const musculsSigne=s=>SIGDEF[s]?.m||SIG_IMG[s]||[];
+async function mostraMusculs(ms){
+  const cel=ms.flatMap(m=>{ const r=S.dades?.taula?.find(x=>x.id===m); return ["D","E"].map(c=>r?.[c]).filter(c=>c?.key!==undefined); });
+  if(!cel.length) return;
+  const num=c=>c.grau==="NA"?-1:c.grau, c=cel.reduce((a,b)=>num(b)>num(a)?b:a);       // the worst graded cell of these muscles
+  await anarA(c.key,c.z); const info=S.infos[c.key]; if(!info) return;
+  S.sel=new Set(info.etiquetes.filter(e=>!e.os&&ms.includes(idFitxa(e.base))).map(clauE)); syncSel();
+  if(!S.series.some(s=>s.pacient===S.pac&&s.nomes_visualitzacio)){ S.cru=false; S.nu=false; S.show.seg=true; S.show.ff=true; enfoca("ff"); }
+  dibuixa(); pintaPanell(); }
 function pitjorDe(m){ const v=S.dades?.comparador?.[m]; if(!v) return undefined; const x=[v.R,v.L].filter(a=>a!=="NA"&&a!=null); return x.length?Math.max(...x):"NA"; }
 /* Per què ha sortit: frases curtes amb els motius que més pesen */
 function frase(r){
@@ -1584,7 +1695,7 @@ function motius(A,rr){
   const pro=A.rows.filter(r=>r.a===1).sort((a,b)=>b.gu-a.gu).slice(0,5);
   const con=A.rows.filter(r=>r.a<1&&!(r.esperat==="variable")).sort((a,b)=>b.pe-a.pe).filter(r=>r.pe>=1).slice(0,4);
   const nv=A.rows.filter(r=>r.esperat==="variable").length, nf=A.fora.filter(f=>!f.s).length;
-  const li=(r,c)=>`<li class="${c}"${r.m?` data-m="${r.m}"`:""} data-tip="${esc(citaTip(r))}">${marca(r.a)}<span>${esc(frase(r))}${r.s?' <span class="tg">signe</span>':""}</span><span class="pts ${c}">${c==="y"?"+"+p1(r.gu):"−"+p1(r.pe)}</span></li>`;
+  const li=(r,c)=>`<li class="${c}"${r.m?` data-m="${r.m}"`:r.s?` data-s="${r.s}"`:""} data-tip="${esc(citaTip(r))}">${marca(r.a)}<span>${esc(frase(r))}${r.s?' <span class="tg">signe</span>':""}</span><span class="pts ${c}" title="${c==="y"?"Punts que suma":"Punts que perd"} sobre 100: el pes d'aquest ${r.s?"signe":"múscul"} (${fmt(r.pes)} % del total) × ${c==="y"?"l'acord":"el desacord"} amb el patró${r.s?"":` · pes = importància a la fitxa ${r.imp} × (0,5 + discriminació ${fmt(r.disc,2)})`}">${c==="y"?"+"+p1(r.gu):"−"+p1(r.pe)}</span></li>`;
   return `<div class="mot"><div class="mh"><span>Per què surt ${esc(A.curt)}</span><button class="ib info" id="bInfo" aria-pressed="${!!S.info}" title="Com es calcula la compatibilitat">i</button></div>
     <ul>${pro.map(r=>li(r,"y")).join("")}${con.map(r=>li(r,r.a===0?"x":"h")).join("")||`<li class="none"><b class="mk" style="color:var(--faint)">–</b><span style="color:var(--mut)">Cap múscul ni signe en contra.</span><span></span></li>`}</ul>
     <p class="mn">${fmt(A.num)} de ${fmt(A.den)} punts possibles${nv?` · ${nv} músculs amb patró variable compten la meitat`:""}${nf?` · ${nf} sense grau no compten`:""}</p></div>`; }
@@ -1622,8 +1733,9 @@ function pintaTop(){
   const tot=S.totes||d.top, sel=S.patro&&tot.some(r=>r.id===S.patro)?S.patro:tot[0].id, A=explica(sel), rank=tot.findIndex(r=>r.id===sel)+1, rr=tot.find(r=>r.id===sel);
   let h=d.recalculat?`<p class="notice" style="border-left-color:var(--acc);background:var(--acc-bg);color:var(--ink)">Recalculat amb ${nCor(S.pac)} ${nCor(S.pac)===1?"grau corregit":"graus corregits"} pel metge. Els signes S4–S11 es recalculen; S1–S3 es mantenen. <span class="lnk" id="corUndo">Desfer les correccions</span></p>`:"";
   /* columna dreta: tots els patrons, seleccionables */
-  const side=`<aside class="dxs"><div class="sh">Tots els patrons</div>${tot.map((r,i)=>{ const ex=explica(r.id); return `<button class="alt${r.id===sel?" on":""}" data-dz="${r.id}" title="${esc(r.nom)}"><span class="rk">${i+1}</span><span class="an">${esc(curt(r.nom))}${r.te_cas===false?'<span class="sc" title="Sense cas a la cohort">*</span>':""}</span><span class="av num">${fmt(r.compat)}</span>${strip(ex)}</button>`; }).join("")}
-    <p class="note" style="margin:8px 2px 0">${d.concloent?`El 1r supera el 2n per ${fmt(d.gap)} punts.`:`<b style="color:#8a5a00">No concloent</b>: el 1r i el 2n estan a ${fmt(d.gap)} punts (menys de 5).`}<br>* Sense cas a la cohort.</p></aside>`;
+  const colCompat=c=>{ const t=Math.max(0,Math.min(1,(c-40)/50)); return `hsl(${Math.round(32+t*(150-32))} ${Math.round(48-t*8)}% ${Math.round(60-t*20)}%)`; };
+  const side=`<aside class="dxs"><div class="sh"><span>Tots els patrons</span><span>${tot.length}</span></div>${tot.map((r,i)=>`<button class="alt${r.id===sel?" on":""}" data-dz="${r.id}" title="${esc(r.nom)}"><span class="rk">${i+1}</span><span class="an">${esc(curt(r.nom))}${r.te_cas===false?'<span class="sc" title="Sense cas a la cohort">*</span>':""}</span><span class="av num">${fmt(r.compat)}</span><span class="ab"><i style="width:${Math.max(0,Math.min(100,r.compat))}%;background:${colCompat(r.compat)}"></i></span></button>`).join("")}
+    ${tot.some(r=>r.te_cas===false)?`<p class="note" style="margin:8px 4px 0">* Sense cas a la cohort.</p>`:""}</aside>`;
   /* principal */
   const [nm,...rest]=String(A.nom).split(" ("), mod=d.recalculat&&S.model[sel]!=null&&S.model[sel]!==rr?.compat?` <span class="mod" style="display:inline">model ${fmt(S.model[sel])}</span>`:"";
   const n=k=>A.rows.filter(r=>r.a===k&&!r.s).length, ns=A.rows.filter(r=>r.s);
@@ -1674,9 +1786,10 @@ ${motius(A,rr)}
   box.innerHTML=h+`<div class="dxl">${main}${side}</div>`+matriu;
   box.querySelectorAll("[data-dz]").forEach(b=>b.onclick=()=>triaPatro(b.dataset.dz));
   box.querySelectorAll("[data-ob]").forEach(b=>b.onclick=()=>{ const k=b.dataset.ob; S.obert.has(k)?S.obert.delete(k):S.obert.add(k); S.detOpen=true; pintaTop(); });
-  const veure=m=>{ const r=d.taula?.find(x=>x.id===m); const c=r?.D?.key!==undefined?r.D:r?.E; if(c?.key!==undefined) anarA(c.key,c.z); };
+  const veure=m=>mostraMusculs([m]);
   box.querySelectorAll("[data-veure]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); veure(b.dataset.veure); });
-  box.querySelectorAll("[data-m]").forEach(b=>{ b.style.cursor="pointer"; b.onclick=()=>veure(b.dataset.m); });
+  box.querySelectorAll("[data-m]").forEach(b=>{ b.style.cursor="pointer"; b.title="Veure-ho a la imatge, amb el múscul marcat"; b.onclick=()=>veure(b.dataset.m); });
+  box.querySelectorAll("[data-s]").forEach(b=>{ const ms=musculsSigne(b.dataset.s); if(!ms.length) return; b.style.cursor="pointer"; b.title="Veure-ho a la imatge, amb els músculs del signe marcats"; b.onclick=()=>mostraMusculs(ms); });
   if($("mxTot")) $("mxTot").onchange=e=>{ S.mxTot=e.target.checked; S.mxOpen=true; pintaTop(); };
   if($("mxTot")) $("mxTot").onclick=e=>e.stopPropagation();
   $("mxd")?.addEventListener("toggle",e=>S.mxOpen=e.target.open); $("mdet")?.addEventListener("toggle",e=>S.detOpen=e.target.open);
@@ -1704,8 +1817,9 @@ function pintaResum(){
     const body=cs.map(([nom,ms])=>{ const l=ms.map(m=>[m,pit(m)]).filter(([,g])=>g!==undefined); if(!l.length) return "";
       l.sort((a,b)=>(b[1]==="NA"?5:b[1])-(a[1]==="NA"?5:a[1]));
       const af=l.filter(([,g])=>g==="NA"||g>=2).length, est=af===l.length?"afectat":af?"mixt":"conservat";
-      return `<div class="cp"><h5>${nom[0].toUpperCase()+nom.slice(1)}<span class="st ${est}">${est}</span></h5><ul>${l.map(([m,g])=>row(m,g)).join("")}</ul></div>`; }).join("");
-    return `<section class="rcol"><header><span>${reg}</span><b title="Grau mitjà de la regió" style="background:${v==null?"#eef0f3":GCOL[Math.min(4,Math.round(v))]}">${v==null?"–":fmt(v)}</b></header>${body||`<p class="empty">Sense dades.</p>`}</section>`; }).join("");
+      return `<div class="cpi"><span class="cn2" title="${est}"><i class="dot ${est}"></i>${nom}</span>${l.map(([m,g])=>ch(m,g==="NA"?undefined:g).replace('class="mlink rc"',`class="mlink rc${g==="NA"?" na":""}"`)).join("")}</div>`; }).join("");
+    if(!body) return "";
+    return `<div class="rrow"><div class="rn"><span>${reg}</span><b title="Grau mitjà: mitjana del grau de Mercuri (0–4, pitjor costat) dels músculs avaluats d'aquesta regió" style="background:${GCOL[Math.min(4,Math.round(v??0))]}">${v==null?"–":fmt(v)}</b></div><div class="rcs">${body}</div></div>`; }).join("");
   const F2=[];
   const sp=Object.entries(d.signes||{}).filter(([,v])=>v.valor===true).map(([k])=>`<span class="sgn" title="${k}${EXPERIMENTALS.has(k)?" · experimental":""}">${esc(nomSigne(k))}</span>`);
   if(sp.length) F2.push(["Signes",sp.join("")]);
@@ -1714,7 +1828,7 @@ function pintaResum(){
   if(t0) F2.push(["Orientació",`<b>${esc(curt(t0.nom))}</b> ${fmt(t0.compat)}${t1?` <span class="mt">· següent ${esc(curt(t1.nom))} ${fmt(t1.compat)}</span>`:""}${d.concloent?"":` <span class="nc2">No concloent (&lt;5 punts)</span>`}`]);
   box.innerHTML=`<div class="rh"><span>Resum del cas</span><span class="rs" title="Generat automàticament a partir dels graus i signes, sense LLM">automàtic</span></div>
     <p class="lead">${P[0]}</p><div class="rgrid">${cols}</div>${F2.length?`<div class="rfoot">${F2.map(([k,v])=>`<div><span class="k">${k}</span><span class="v">${v}</span></div>`).join("")}</div>`:""}`;
-  box.querySelectorAll(".mlink").forEach(b=>b.onclick=()=>{ const r=d.taula.find(x=>x.id===b.dataset.id); const c=r?.D?.key!==undefined?r.D:r?.E; if(c?.key!==undefined) anarA(c.key,c.z); });
+  box.querySelectorAll(".mlink").forEach(b=>b.onclick=()=>mostraMusculs([b.dataset.id]));
 }
 function pintaSugg(){
   const t=S.dades?.top?.[0]; const s=[`Per què ${t?curt(t.nom).split(/[ /]/)[0]:"el primer"}?`,"Músculs conservats","Què diu la literatura del sartori?","No avaluables"];
@@ -1724,13 +1838,32 @@ function pintaSugg(){
 $("askF").addEventListener("submit",async e=>{
   e.preventDefault(); const q=$("askI").value.trim(); if(!q) return; $("askI").value=""; obreXat(true);
   const chat=$("chat"), qd=document.createElement("div"), a=document.createElement("div"); qd.className="q"; qd.textContent=q; a.className="a"; a.innerHTML=`<p class="via">…</p>`;
-  chat.append(qd,a); const lg=$("flog"); lg.scrollTop=lg.scrollHeight;
+  chat.append(qd,a); const lg=$("flog");
+  a.innerHTML=`<div class="typing" role="status"><i></i><i></i><i></i><span>Consultant els articles i verificant cada frase…</span></div>`; lg.scrollTop=lg.scrollHeight;
   if(!S.dades){ a.innerHTML=`<p>Cal obrir un pacient amb graus.</p>`; return; }
   const ctx={pacient:S.dades.pacient, taula:S.dades.taula, top:S.dades.top, signes:S.dades.signes, concloent:S.dades.concloent, resum:resumCas(S.dades), dades:S.dades};
   const r=await preguntarLLM(ctx,q);
-  a.innerHTML=r.text.map(p=>`<p>${p}</p>`).join("")+r.fonts.map((f,i)=>`<div class="cite">[${i+1}] «${esc(f.quote)}»<small>${esc(f.ref)}, p. ${esc(f.pag)}</small></div>`).join("")+`<div class="via">${esc(r.via)}</div>`;
-  qd.scrollIntoView({block:"start"});
+  mostraResposta(a, r); lg.scrollTop=lg.scrollHeight;
 });
+/* Resposta ja verificada pel servidor: s'escriu paraula a paraula; [n] → xip que porta a la font */
+const refAny=cite=>{ const s=String(cite), y=(s.match(/\b(19|20)\d{2}\b/g)||[]).pop()||""; return `${s.split(/[ ,]/)[0]}${y?" "+y:""}`; };
+function mostraResposta(a, r){
+  const xips=h=>h.replace(/\[(\d+)\]/g,(m,n)=>r.fonts[n-1]?`<button type="button" class="cn" data-n="${n}" title="${esc(refAny(r.fonts[n-1].ref))}">${n}</button>`:m);
+  const paraules=h=>h.split(/(<[^>]+>)/).map(t=>t.startsWith("<")?t:t.replace(/(\S+)(\s*)/g,`<span class="w">$1</span>$2`)).join("");
+  const citades=new Set(r.text.join(" ").match(/\[(\d+)\]/g)?.map(m=>+m.slice(1,-1))||[]);
+  const targeta=(f,i)=>{ const dz=F.diseases.find(d=>d.id===f.malaltia);
+    return `<div class="src" data-n="${i+1}" title="${esc(f.ref)}"><span class="n">${i+1}</span><div><div class="r"><b>${esc(refAny(f.ref))}</b>${f.pag?` · p. ${esc(f.pag)}`:""}${dz?`<span class="tg">${esc(curt(dz.label_ca))}</span>`:""}</div><div class="sq">«${esc(f.quote)}»</div></div></div>`; };
+  const nums=r.fonts.map((_,i)=>i+1), cit=nums.filter(n=>citades.has(n)), resta=nums.filter(n=>!citades.has(n));
+  const fonts=cit.map(n=>targeta(r.fonts[n-1],n-1)).join("")+(resta.length?`<details class="altres"><summary>Altres passatges consultats · ${resta.length}</summary>${resta.map(n=>targeta(r.fonts[n-1],n-1)).join("")}</details>`:"");
+  a.innerHTML=r.text.map(p=>`<p>${paraules(xips(p))}</p>`).join("")+(fonts?`<div class="srcs"><div class="sh">Fonts citades · ${cit.length}</div>${fonts}</div>`:"")+`<div class="via">${esc(r.via)}</div>`;
+  a.querySelectorAll(".cn").forEach(b=>b.onclick=()=>{ const s=a.querySelector(`.src[data-n="${b.dataset.n}"]`); if(!s) return;
+    a.querySelectorAll(".src.hl").forEach(x=>x.classList.remove("hl")); const det=s.closest("details"); if(det) det.open=true; s.classList.add("hl","open"); s.scrollIntoView({block:"nearest",behavior:"smooth"}); });
+  a.querySelectorAll(".src").forEach(s=>s.onclick=()=>s.classList.toggle("open"));
+  const ws=[...a.querySelectorAll(".w")], fi=()=>a.querySelector(".srcs")?.classList.add("on");
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){ ws.forEach(w=>w.classList.add("on")); fi(); return; }
+  let i=0; const pas=Math.max(1,Math.ceil(ws.length/120)), lg=$("flog");
+  const t=setInterval(()=>{ for(let k=0;k<pas&&i<ws.length;k++) ws[i++].classList.add("on"); lg.scrollTop=lg.scrollHeight; if(i>=ws.length){ clearInterval(t); fi(); } },22);
+}
 function pintaSignatura(){ if(!$("sign")) return;
   const box=$("sign"), p=S.pac, sg=S.signats[p], cr=Object.entries(S.cor[p]||{}).flatMap(([id,o])=>Object.entries(o).map(([c,g])=>({id,c,g,m:S.dades0?.taula?.find(x=>x.id===id)?.[c]?.grau})));
   const llista=cr.length?`<div class="note" style="margin:0 0 4px">Graus corregits respecte al model:</div><ul class="cors">${cr.map(x=>`<li>${esc(nomMusc(x.id))} ${x.c}: ${x.m??"–"} → <b>${x.g}</b></li>`).join("")}</ul>`:"";
@@ -1770,21 +1903,37 @@ async function exportar(){
   const R=resumCas(d), e=S.pila[S.g], inf=e&&S.infos[e.k];
   const cl=c=>(!c?"–":c.grau==="NA"?`NA${c.grau_compartiment!==undefined&&!c.corregit?" ("+c.grau_compartiment+")":""}`:`<span class="g g${c.grau}${c.estable===false&&!c.corregit?" u":""}">${c.grau}</span>`)+(c?.corregit?" *":"");
   const rows=new Map(d.taula.map(r=>[r.id,r])); let rg=null, gt="";
-  for(const m of F.muscles){ const r=rows.get(m.id); if(!r) continue; const reg=REGIO[m.region]; if(reg!==rg){ rg=reg; gt+=`<tr><td colspan="3"><b>${reg}</b></td></tr>`; } gt+=`<tr><td>${esc(m.ca)}</td><td>${cl(r.D)}</td><td>${cl(r.E)}</td></tr>`; }
-  const top=(d.top||[]).map((r,i)=>`<div style="margin:6px 0"><b>${i+1}. ${esc(r.nom)}</b> · ${fmt(r.compat)} / 100<div class="bar"><i style="width:${r.compat}%"></i></div></div>`).join("");
-  const cites=(d.top?.[0]?.musc||[]).filter(x=>x.acord===1&&x.pes>=3).slice(0,4).map(x=>{ const c=cita(d.top[0].id,x.m); return c?`<p style="margin:4px 0;font-size:12px">${esc(nomMusc(x.m))}: «${esc(c.quote)}» <i>${esc(c.ref)}, p. ${c.pag}</i></p>`:""; }).join("");
-  $("informe").innerHTML=`<div class="hd"><div><h1>MuscleDecode</h1><div>Informe de suport · prediagnòstic orientatiu, no és un diagnòstic</div></div>
-      <div style="text-align:right">Pacient <b>${esc(d.pacient)}</b><br>${new Date().toLocaleString("ca-ES")}<br>${esc(S.estat?.model||"")}</div></div>
-    <h2>Tall de referència · segmentació i greix</h2>${img?`<img src="${img}" alt="Tall axial">`:""}<div style="font-size:11.5px;color:#555">${inf?`${esc(inf.nom)} · tall ${e.z+1} · z ${fmt(inf.z_mm[e.z])} mm · `:""}dreta del pacient a l'esquerra</div>
-    <h2>Patró muscular · pacient i ${S.patro?esc(curt(F.diseases.find(x=>x.id===S.patro)?.label_ca||S.patro))+" esperat":"patró"}</h2><div class="pic" id="infPic" style="max-width:480px"></div>
-    <div class="two"><div><h2>Grau Mercuri (D / E)</h2><table>${gt}</table>${cors.length?`<p style="font-size:11.5px">* Corregit pel metge: ${cors.join("; ")}. La compatibilitat s'ha recalculat amb aquests graus.</p>`:""}</div>
-      <div><h2>Prediagnòstic orientatiu</h2><p style="font-size:12px;color:#555;margin:0">Compatibilitat 0–100, no és una probabilitat.</p>${d.concloent?"":`<p>No concloent: marge de ${fmt(d.gap)} punts.</p>`}${top}${cites}
-      <h2>Resum de les troballes</h2><p>${esc(B.resum)}</p><p>Afectats (≥2): ${esc(B.afectats)}.</p><p>Conservats (≤1): ${esc(B.conservats)}.</p>
-      <p>No avaluables: ${esc(B.no_avaluables)}.</p><p>Simetria: ${R.asi.length?"asimètric":"simètric"}.</p>
-      <h2>Interpretació del patró</h2><p>${esc(B.interpretacio)}</p>${B.fonts.length?`<p style="font-size:11px">${B.fonts.map((f,i)=>`[${i+1}] ${esc(f.ref)}, p. ${esc(f.pag)}`).join(" · ")}</p>`:""}
-      ${S.impr[S.pac]?`<h2>Impressió del metge</h2><p>${esc(S.impr[S.pac])}</p>`:""}</div></div>
-    <div class="disc">Limitacions: ${B.limitacions.map(esc).join(" ")} Eina de suport per a especialistes.</div>
-    <div class="sigbox">${sg?`Validat per <b>${esc(sg.nom)}</b>, ${esc(sg.data)}.`:"Revisat i validat per (nom, signatura i data):"}</div>`;
+  for(const m of F.muscles){ const r=rows.get(m.id); if(!r) continue; const reg=REGIO[m.region]; if(reg!==rg){ rg=reg; gt+=`<tr class="rg"><td colspan="3">${reg}</td></tr>`; } gt+=`<tr><td>${esc(m.ca)}</td><td class="c">${cl(r.D)}</td><td class="c">${cl(r.E)}</td></tr>`; }
+  const top=(d.top||[]).map((r,i)=>`<div class="cand"><b>${i+1}</b><span>${esc(r.nom)}</span><span class="v">${fmt(r.compat)}/100</span><div class="bar"><i style="width:${r.compat}%"></i></div></div>`).join("");
+  const cites=(d.top?.[0]?.musc||[]).filter(x=>x.acord===1&&x.pes>=3).slice(0,3).map(x=>{ const c=cita(d.top[0].id,x.m); return c?`<p class="qc">${esc(nomMusc(x.m))}: «${esc(c.quote)}» <i>${esc(c.ref)}, p. ${c.pag}</i></p>`:""; }).join("");
+  const ara=new Date(), data=ara.toLocaleDateString("ca-ES"), hora=ara.toLocaleTimeString("ca-ES",{hour:"2-digit",minute:"2-digit"});
+  const nomPatro=S.patro?esc(curt(F.diseases.find(x=>x.id===S.patro)?.label_ca||S.patro)):"";
+  const graus=d.taula.flatMap(r=>["D","E"].map(c=>r[c]?.grau)).filter(g=>g!==undefined), nG=[0,1,2,3,4].map(g=>graus.filter(x=>x===g).length), nNA=graus.filter(x=>x==="NA").length, nT=graus.length||1;
+  const dist=`<div class="dist">${nG.map((n,g)=>n?`<i class="g${g}" style="width:${100*n/nT}%" title="Grau ${g}: ${n}"></i>`:"").join("")}${nNA?`<i class="na" style="width:${100*nNA/nT}%" title="No avaluables: ${nNA}"></i>`:""}</div>
+    <div class="dl">${nG.map((n,g)=>`<span><i class="g${g}"></i>${g} · ${n}</span>`).join("")}<span><i class="na"></i>NA · ${nNA}</span></div>`;
+  const xips=(xs,f)=>xs.length?xs.map(f).join(""):`<span class="none">cap</span>`;
+  const t0=d.top?.[0];
+  const kpi=(v,k,c="")=>`<div class="kp ${c}"><b>${v}</b><span>${k}</span></div>`;
+  $("informe").innerHTML=`<div class="acc"></div><div class="rh"><div class="org"><svg class="mk" viewBox="0 0 40 40" aria-hidden="true"><circle cx="13" cy="20" r="10.5"/><circle cx="27" cy="20" r="10.5"/><circle class="o" cx="13" cy="20" r="3"/><circle class="o" cx="27" cy="20" r="3"/></svg><div><b>MuscleDecode</b><span>Anàlisi de ressonància muscular · eina de suport a l'especialista</span></div></div>
+      <table class="idt"><tr><th>Pacient</th><td>${esc(d.pacient)}</td></tr><tr><th>Data</th><td>${data} · ${hora}</td></tr><tr><th>Segmentació</th><td>${esc(S.estat?.model||"—")}</td></tr></table></div>
+    <div class="band">Informe de ressonància muscular (T1)<small>Prediagnòstic orientatiu generat automàticament. No és un diagnòstic: l'ha de revisar i validar un especialista.</small></div>
+    <p class="tec"><b>Tècnica.</b> RM ponderada en T1, talls axials de pelvis i extremitats inferiors${inf?` (${esc(inf.nom)})`:""}. Segmentació muscular automàtica i graduació de la infiltració grassa per l'escala de Mercuri (0–4), estimada per la intensitat del senyal T1.</p>
+    <div class="kpis">${kpi(d.taula.length,"músculs avaluats")}${kpi(R.af.length,"afectats (grau ≥ 2)","k3")}${kpi(R.co.length,"conservats (grau ≤ 1)","k0")}${kpi(R.na.length,"no avaluables","kn")}${kpi(R.asi.length?"Asimètric":"Simètric","patró")}${t0?kpi(`${fmt(t0.compat)}<small>/100</small>`,esc(curt(t0.nom))+" · compatibilitat","kt"):""}</div>
+    <div class="sec"><h2>Troballes</h2><p>${esc(B.resum)}</p>
+      <div class="two"><table class="gt"><tr><th>Múscul</th><th class="c">D</th><th class="c">E</th></tr>${gt}</table>
+        <div>${img?`<figure><img src="${img}" alt="Tall axial de referència"><figcaption>Tall de referència${inf?` · ${esc(inf.nom)} · tall ${e.z+1} · z ${fmt(inf.z_mm[e.z])} mm`:""}. Esquerra: segmentació; dreta: mapa de greix. Dreta del pacient a l'esquerra de la imatge.</figcaption></figure>`:""}
+          <div class="sub">Distribució dels graus (${graus.length} costats)</div>${dist}
+          <div class="sub">Afectats</div><div class="chips">${xips(R.af,x=>`<span class="ch g${x.g}">${esc(nomMusc(x.id))} <b>${x.g}</b></span>`)}</div>
+          <div class="sub">Conservats</div><div class="chips">${xips(R.co,x=>`<span class="ch g${x.g}">${esc(nomMusc(x.id))} <b>${x.g}</b></span>`)}</div>
+          ${R.na.length?`<div class="sub">No avaluables</div><div class="chips">${xips(R.na,x=>`<span class="ch na">${esc(nomMusc(x.id))} <b>${x.costats.join("/")}</b></span>`)}</div>`:""}
+          ${cors.length?`<p class="note2" style="margin-top:8px">* Grau corregit pel metge: ${cors.join("; ")}. La compatibilitat s'ha recalculat amb aquests graus.</p>`:""}</div></div></div>
+    <div class="sec"><h2>Patró muscular${nomPatro?` · pacient i ${nomPatro} esperat`:""}</h2><div class="pic" id="infPic"></div></div>
+    <div class="sec"><h2>Orientació diagnòstica</h2><p class="note2">Compatibilitat 0–100 amb patrons publicats; no és una probabilitat.${d.concloent?"":` No concloent: marge de ${fmt(d.gap)} punts entre els dos primers.`}</p>${top}${cites}</div>
+    <div class="sec"><h2>Interpretació</h2><p>${esc(B.interpretacio)}</p>${B.fonts.length?`<p class="note2">${B.fonts.map((f,i)=>`[${i+1}] ${esc(f.ref)}, p. ${esc(f.pag)}`).join(" · ")}</p>`:""}</div>
+    ${S.impr[S.pac]?`<div class="sec"><h2>Impressió del metge</h2><p>${esc(S.impr[S.pac])}</p></div>`:""}
+    <div class="disc"><b>Limitacions.</b> ${B.limitacions.map(esc).join(" ")}</div>
+    <div class="firma">${sg?`<div class="ok">Validat per <b>${esc(sg.nom)}</b>, ${esc(sg.data)}.</div>`:`<div>Metge/essa responsable</div><div>Núm. col·legiat</div><div>Data</div><div>Signatura</div>`}</div>
+    <div class="peu"><span>MuscleDecode · eina de suport a l'especialista. No substitueix el criteri clínic.</span><span>Generat el ${data} a les ${hora}</span></div>`;
   muntaPic($("infPic"),[colPac(),...(S.patro?[colEsp(S.patro)]:[])],S.patro);
   $("prev").classList.add("on"); $("bPrint").focus();
 }

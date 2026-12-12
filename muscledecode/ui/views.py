@@ -203,7 +203,8 @@ def patient_view(patient, sheets, corrections=None):
 # ---------- block 5: printable report and chat ----------
 
 def _sources(passages):
-    return [{"ref": p.citation, "pag": p.page, "quote": " ".join(p.text.split()[:40]) + "…"} for p in passages]
+    return [{"ref": p.citation, "pag": p.page, "malaltia": p.disease, "quote": " ".join(p.text.split()[:40]) + "…"}
+            for p in passages]
 
 
 def report_view(patient, corrections, sheets, library, llm):
