@@ -1,0 +1,55 @@
+import json
+import shutil
+import threading
+import urllib.parse
+import urllib.request
+
+import numpy as np
+
+from muscledecode.report.template import GAP
+from muscledecode.ui.cases import Cases
+from muscledecode.ui.server import App, serve
+from tests import synthetic
+
+
+class ThighSegmenter:
+    """The labels of the quantification test, at any scale."""
+
+    name = "fake"
+
+    def segment(self, volume, scale):
+        labels = np.zeros(volume.data.shape, np.int16)
+        labels[volume.data == synthetic.MUSCLE] = 7101                          # vastus lateralis L
+        labels[volume.data == synthetic.INFILTRATED] = 7111                     # vastus intermedius L
+        labels[np.isin(volume.data, (synthetic.CORTEX, synthetic.MARROW))] = 6171   # femur L
+        return labels
+
+
+def test_viewer_serves_the_synthetic_case(dicom_case, tmp_path):
+    shutil.copytree(dicom_case, tmp_path / "tk2")                 # folder named after a disease
+    cases = Cases(tmp_path, ThighSegmenter())
+    cases._run()                                                  # synchronously, instead of start()
+    server = serve(App(cases), 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_port}"
+
+    def call(path, body=None):
+        data = json.dumps(body).encode() if body is not None else None
+        with urllib.request.urlopen(base + urllib.parse.quote(path), data) as response:
+            return response.read() if path.endswith(".png") else json.loads(response.read())
+
+    status = call("/api/estat")
+    [series] = status["series"]
+    assert series["pacient"] == "Cas 01" and series["estat"] == "fet"   # the folder name never leaves the server
+
+    patient = call("/api/pacient/Cas 01")
+    row = next(r for r in patient["taula"] if r["id"] == "vastus_intermedius")
+    assert row["E"]["grau"] == 2 and len(patient["top"]) == 3
+
+    fixed = call("/api/pacient/Cas 01", {"correccions": {"vastus_intermedius": {"E": 0}}})
+    row = next(r for r in fixed["taula"] if r["id"] == "vastus_intermedius")
+    assert fixed["recalculat"] and row["E"]["grau"] == 0 and row["E"]["grau_model"] == 2
+
+    assert call(f"/capa/{series['key']}/3.png").startswith(b"\x89PNG")
+    assert call("/api/m/informe/Cas 01", {})["resum"] == GAP      # no LLM: a gap for the specialist
+    server.shutdown()

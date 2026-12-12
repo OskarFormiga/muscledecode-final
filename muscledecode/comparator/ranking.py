@@ -63,7 +63,7 @@ def rank(results, signs, sheets=None):
         by_weight = sorted(found, key=lambda f: -f.weight)
         ranking.append(Candidate(d["id"], d["label_ca"], compat,
                                  tuple(f for f in by_weight if f.agreement == 1 and f.expected != "variable"),
-                                 tuple(f for f in by_weight if f.agreement == 0)))
+                                 tuple(f for f in by_weight if f.agreement == 0), tuple(by_weight)))
     return sorted(ranking, key=lambda c: -1 if c.compat is None else -c.compat)
 
 

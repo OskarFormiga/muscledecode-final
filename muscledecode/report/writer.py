@@ -35,12 +35,22 @@ class OllamaClient:
             return json.loads(response.read())["message"]["content"]
 
 
+def _numbered(passages):
+    return "\n".join(f"[{i}] ({p.citation}, p. {p.page}) {p.text}" for i, p in enumerate(passages, 1))
+
+
 def write_paragraphs(llm, facts, passages):
     """{'summary': ..., 'interpretation': ...}. The summary gets no literature; the interpretation gets the passages."""
-    numbered = "\n".join(f"[{i}] ({p.citation}, p. {p.page}) {p.text}" for i, p in enumerate(passages, 1))
     summary = llm(SYSTEM, "Redacta el «Resum de les troballes»: músculs afectats, conservats i no avaluables, "
                           "per regions. No parlis de malalties ni citis.\n\nFETS:\n" + json.dumps(facts, ensure_ascii=False))
     interpretation = llm(SYSTEM, "Redacta la «Interpretació del patró»: a quines fitxes s'assembla el patró i què hi "
                                  "dona suport o hi discrepa, amb cites.\n\nFETS:\n" + json.dumps(facts, ensure_ascii=False)
-                                 + "\n\nPASSATGES:\n" + numbered)
+                                 + "\n\nPASSATGES:\n" + _numbered(passages))
     return {"summary": summary, "interpretation": interpretation}
+
+
+def answer_question(llm, question, facts, passages):
+    """Short answer to the specialist's question, from the same facts and the passages retrieved for it."""
+    return llm(SYSTEM, "Respon la PREGUNTA de l'especialista sobre aquest cas o la literatura, en 1 a 4 frases. "
+                       "Si els FETS i els PASSATGES no hi responen, digues-ho.\n\nPREGUNTA: " + question
+                       + "\n\nFETS:\n" + json.dumps(facts, ensure_ascii=False) + "\n\nPASSATGES:\n" + _numbered(passages))
