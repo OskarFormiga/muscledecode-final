@@ -1,0 +1,64 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# Entornos
+.venv/
+venv/
+env/
+.env
+.envrc
+
+# Editores
+.vscode/
+.idea/
+
+# ── DATOS DE PACIENTES: NUNCA en el repo ─────────────────────────────
+# Los datos viven FUERA del repo. Esto es solo la segunda barrera.
+data/
+datos/
+casos/
+dicom/
+DICOM/
+DICOMDIR
+*.dcm
+*.DCM
+*.ima
+*.IMA
+*.nii
+*.nii.gz
+*.nrrd
+*.mha
+*.mhd
+*.npy
+*.npz
+*.h5
+*.zip
+*.tar
+*.tar.gz
+*.7z
+# Inventarios, salidas y capturas por caso (reidentificables)
+*.csv
+*.xlsx
+out/
+salidas/
+informes/
+capturas/
+*.png
+*.jpg
+*.jpeg
+# Las imágenes de documentación van en docs/img/ y se añaden a mano tras revisarlas
+!docs/img/*.png
+# Pesos de modelos y código de terceros
+*.onnx
+*.pth
+*.pt
+*.gguf
+weights/
+ext/
