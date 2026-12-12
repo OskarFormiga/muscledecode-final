@@ -53,3 +53,18 @@ def test_viewer_serves_the_synthetic_case(dicom_case, tmp_path):
     assert call(f"/capa/{series['key']}/3.png").startswith(b"\x89PNG")
     assert call("/api/m/informe/Cas 01", {})["resum"] == GAP      # no LLM: a gap for the specialist
     server.shutdown()
+
+
+def test_patient_stack_shows_each_height_once_from_the_widest_series():
+    from muscledecode.contract import Volume
+    from muscledecode.ui.cases import viewer_stack
+
+    def series(origin_z, n, pixel):                          # 8 mm slices, 100×100 pixels
+        return Volume(np.zeros((n, 100, 100), np.float32), (pixel, pixel, 8.0), (0.0, 0.0, origin_z),
+                      (1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0), "T1")
+
+    narrow, wide = series(-1.0, 10, 0.7), series(0.0, 12, 0.9)   # same heights, 1 mm apart, out of order
+    stack = viewer_stack([narrow, wide], [set(range(10)), set(range(12))])
+    heights = [h for _, _, h in stack]
+    assert heights == sorted(heights, reverse=True) and len(stack) == 12
+    assert {i for i, _, _ in stack} == {1}                   # never jumps to the narrow series

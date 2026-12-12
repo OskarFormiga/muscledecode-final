@@ -119,3 +119,7 @@ One entry per block, **before** its code: what A and B do, the evidence, what we
 **Small changes in blocks 3–5:** `fat_maps` is public so the viewer shows the same map that was graded; `Candidate.findings` keeps every finding that counted; the report is split into `write` (paragraphs) and `render` (Markdown), and `answer` serves the chat.
 
 **Check:** 1 test on the synthetic case (status without folder names, table, a correction recomputed by the server, a PNG layer, report without LLM). In the browser with two synthetic cases: image and fat panes, prediagnostic, correction, printable report and chat fallback, no console errors.
+
+## Viewer: patient stack, each height once
+
+Some studies repeat the same region with another field of view (different frame of reference, so curation keeps both). The patient stack interleaved them by height and scrolling jumped between series at every slice. `ui.cases.viewer_stack` shows each height once, from the series with the widest field of view. Display only: quantification is unchanged.
