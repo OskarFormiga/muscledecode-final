@@ -38,7 +38,8 @@ def status(cases):
         return {"key": s.key, "pacient": s.patient, "nom": s.description, "desc": s.description, "estat": s.status,
                 "motiu": s.reason, "error": s.reason, "n": len(z), "z_min": round(float(min(z))), "z_max": round(float(max(z))),
                 "pixel_mm": s.volume.spacing_mm[0] if s.volume is not None else None,
-                "alertes": alerts if s.status == "fet" else 0, "segons": s.seconds}
+                "alertes": alerts if s.status == "fet" else 0, "segons": s.seconds,
+                "nomes_visualitzacio": cases.patients[s.patient].view_only}
     return {"model": cases.segmenter.name, "acabat": cases.finished, "actual": cases.current, "registre": cases.log,
             "series": [row(s) for p in cases.patients.values() for s in p.series]}
 
@@ -58,7 +59,7 @@ def series(s, patient, sheets):
                        "falten": [{"base": m, "costat": SIDE[side], "nom": _name(m, sheets)}
                                   for m, side in _missing(slice_regions, present)]})
     alerts = []
-    for r in patient.results:
+    for r in patient.results or []:
         zs = [z for z, sr in enumerate(s.regions) if sr[r.side] == r.region]
         if r.not_evaluable == regions.NOT_FOUND and zs:
             alerts.append({"base": r.muscle, "costat": SIDE[r.side], "regio": REGION[r.region], "nom": _name(r.muscle, sheets),
@@ -171,6 +172,8 @@ def _candidate(c, results, signs, sheets):
 
 
 def patient_view(patient, sheets, corrections=None):
+    if patient.view_only:
+        return {"pacient": patient.id, "nomes_visualitzacio": patient.view_only}
     results, signs, comparison, fixed = evaluate(patient, corrections, sheets)
     model = {(r.muscle, r.side): r for r in patient.results}
     by = {(r.muscle, r.side): r for r in results}

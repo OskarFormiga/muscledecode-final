@@ -10,6 +10,7 @@ MIN_SLICES = 5
 MIN_DUPLICATE_OVERLAP = 0.8  # fraction of the shorter series covered by the other one
 FAT_SUPPRESSION_TI_MS = (80.0, 300.0)               # typical STIR/TIRM inversion time
 FAT_SUPPRESSION_NAMES = ("TIRM", "STIR", "SPAIR", "SPIR", "FATSAT", "FAT SAT")
+FAT_SUPPRESSED = "fat-suppressed sequence (not T1)"
 
 
 def is_axial(orientation):
@@ -45,8 +46,15 @@ def _skip_reason(series):
     if not has_enough_slices(len(series.slices)):
         return f"fewer than {MIN_SLICES} slices"
     if is_fat_suppressed(series.description, series.inversion_time):
-        return "fat-suppressed sequence (not T1)"
+        return FAT_SUPPRESSED
     return None
+
+
+def view_only(series):
+    """Axial fat-suppressed series (TIRM/STIR), head to feet: they can be shown, never graded."""
+    shown = [s for s in series if s.modality == "MR" and is_axial(s.orientation)
+             and has_enough_slices(len(s.slices)) and is_fat_suppressed(s.description, s.inversion_time)]
+    return sorted(shown, key=lambda s: -s.z_range[1])
 
 
 def select(series):

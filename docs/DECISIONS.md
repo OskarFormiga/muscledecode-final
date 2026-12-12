@@ -127,3 +127,7 @@ One entry per block, **before** its code: what A and B do, the evidence, what we
 **Block 2, memory:** MuscleMap's post-processing resampled the probabilities of every class back to the original grid at once, which does not fit in an 8 GB GPU (and took ~20 GB of RAM on the CPU for a large case). `grouped_argmax` resamples 8 classes at a time (`CLASS_GROUP`) and keeps the running maximum and its class. The labels are the same: each class is resampled on its own, and ties keep the lowest class, like `argmax`.
 
 **Check:** 1 test with MONAI's own `Invertd` on a flipped, resampled synthetic map of 19 classes with ties: same labels as inverting all classes at once (the test fails if ties are resolved the other way).
+
+## Viewer: cases with no T1 are "view only"
+
+A case whose only axial series are fat-suppressed (TIRM/STIR) used to disappear: curation excludes them, because fat cannot be graded on them. Now, only when a case has no T1 at all, those series are loaded (`ingestion.ingest_view_only`), segmented with MuscleMap and shown with a banner: no grades, no fat map, no ranking, no report, no chat. Validation still uses `ingest` and keeps these cases out.

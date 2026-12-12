@@ -1,6 +1,7 @@
 import json
 import shutil
 import threading
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -52,4 +53,30 @@ def test_viewer_serves_the_synthetic_case(dicom_case, tmp_path):
 
     assert call(f"/capa/{series['key']}/3.png").startswith(b"\x89PNG")
     assert call("/api/m/informe/Cas 01", {})["resum"] == GAP      # no LLM: a gap for the specialist
+    server.shutdown()
+
+
+def test_a_case_with_only_fat_suppressed_series_is_shown_but_never_graded(tmp_path):
+    (tmp_path / "dmd").mkdir()
+    synthetic.write_dicom(tmp_path / "dmd", description="tirm_tra")
+    cases = Cases(tmp_path, ThighSegmenter())
+    cases._run()
+    server = serve(App(cases), 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_port}/"
+
+    def get(path):
+        with urllib.request.urlopen(base + urllib.parse.quote(path)) as response:
+            return json.loads(response.read())
+
+    [series] = get("api/estat")["series"]
+    assert series["estat"] == "fet" and series["nomes_visualitzacio"]          # segmented, not excluded
+    patient = get("api/pacient/Cas 01")
+    assert patient["nomes_visualitzacio"] and "taula" not in patient and "top" not in patient
+    assert get("api/m/pila/Cas 01")["talls"]                                       # the images can be browsed
+    try:
+        urllib.request.urlopen(base + urllib.parse.quote("api/m/informe/Cas 01"), b"{}")
+        raise AssertionError("a view-only case must have no report")
+    except urllib.error.HTTPError as error:
+        assert error.code == 404
     server.shutdown()
