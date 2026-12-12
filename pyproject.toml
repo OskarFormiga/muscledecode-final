@@ -11,5 +11,8 @@ test = ["pytest"]
 musclemap = ["torch", "monai"]
 report = ["pypdf"]
 
+[tool.setuptools.packages.find]
+include = ["muscledecode*"]          # validation/ and tests/ run from the repo root, they are not installed
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
