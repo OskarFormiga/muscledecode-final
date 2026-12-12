@@ -19,6 +19,23 @@ from muscledecode.quantification import fat_maps, quantify, regions
 from muscledecode.segmentation import segment_volume
 
 
+def viewer_stack(volumes, keep):
+    """Patient stack head to feet, each height once: [(series index, z, z_mm)].
+
+    A height acquired by several series (the same region repeated with another field of view) is
+    shown from the series with the widest field of view, so scrolling never jumps between them.
+    """
+    def fov_mm2(v):
+        return v.data.shape[1] * v.spacing_mm[1] * v.data.shape[2] * v.spacing_mm[0]
+
+    shown = []
+    for i in sorted(range(len(volumes)), key=lambda i: -fov_mm2(volumes[i])):
+        z_mm, half = regions.slice_z_mm(volumes[i]), volumes[i].spacing_mm[2] / 2
+        shown += [(i, z, float(z_mm[z])) for z in sorted(keep[i])
+                  if all(abs(z_mm[z] - h) >= half for _, _, h in shown)]
+    return sorted(shown, key=lambda e: -e[2])
+
+
 @dataclass
 class Series:
     key: str
@@ -105,8 +122,7 @@ class Cases:
             s.label_values = tuple(int(v) for v in np.unique(s.mask.labels)
                                    if v in labels.LOWER_LIMB and labels.name(int(v)))
         keep = regions.single_stack(volumes, [s.regions for s in series])
-        p.stack = sorted(((s.key, z, float(regions.slice_z_mm(s.volume)[z])) for s, zs in zip(series, keep) for z in zs),
-                         key=lambda e: -e[2])
+        p.stack = [(series[i].key, z, z_mm) for i, z, z_mm in viewer_stack(volumes, keep)]
         for s in series:
             s.status = "fet"
         self._note(f"{p.id}: {len(p.results)} músculs quantificats")
