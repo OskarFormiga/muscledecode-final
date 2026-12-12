@@ -14,7 +14,7 @@ import numpy as np
 from muscledecode import labels
 from muscledecode.comparator import compare
 from muscledecode.contract import Comparison, Mask, Volume
-from muscledecode.ingestion import ingest
+from muscledecode.ingestion import FAT_SUPPRESSED, ingest, ingest_view_only
 from muscledecode.quantification import fat_maps, quantify, regions
 from muscledecode.segmentation import segment_volume
 
@@ -60,9 +60,13 @@ class Patient:
     signs: dict | None = None
     comparison: Comparison | None = None
     stack: list = field(default_factory=list)        # [(series key, z, z_mm)], head first
+    view_only: str | None = None                      # why the case is only shown (no T1): no grades, no ranking
 
     def done(self):
         return [s for s in self.series if s.status == "fet"]
+
+
+VIEW_ONLY = "Seqüència amb greix suprimit (TIRM/STIR): no apta per graduar la infiltració grassa."
 
 
 class Cases:
@@ -84,6 +88,8 @@ class Cases:
     def _run(self):
         for p in self.patients.values():
             volumes, skipped = ingest(p.folder)
+            if not volumes and (volumes := ingest_view_only(p.folder)):
+                p.view_only, skipped = VIEW_ONLY, [s for s in skipped if s.reason != FAT_SUPPRESSED]
             p.series = [Series(f"c{p.id[-2:]}s{i}", p.id, v.description, volume=v) for i, v in enumerate(volumes)]
             p.series += [Series(f"c{p.id[-2:]}x{i}", p.id, s.description, "exclosa", s.reason)
                          for i, s in enumerate(skipped)]
@@ -114,9 +120,10 @@ class Cases:
         if not series:
             return
         volumes, masks = [s.volume for s in series], [s.mask for s in series]
-        fat = fat_maps(volumes, masks)
-        p.results, p.signs = quantify(volumes, masks, fat)
-        p.comparison = compare(p.results, p.signs)
+        fat = [None] * len(series) if p.view_only else fat_maps(volumes, masks)
+        if not p.view_only:
+            p.results, p.signs = quantify(volumes, masks, fat)
+            p.comparison = compare(p.results, p.signs)
         for s, f in zip(series, fat):
             s.fat, s.regions = f, [regions.slice_region(z) for z in s.mask.labels]
             s.label_values = tuple(int(v) for v in np.unique(s.mask.labels)
@@ -125,4 +132,4 @@ class Cases:
         p.stack = [(series[i].key, z, z_mm) for i, z, z_mm in viewer_stack(volumes, keep)]
         for s in series:
             s.status = "fet"
-        self._note(f"{p.id}: {len(p.results)} músculs quantificats")
+        self._note(f"{p.id}: només visualització" if p.view_only else f"{p.id}: {len(p.results)} músculs quantificats")

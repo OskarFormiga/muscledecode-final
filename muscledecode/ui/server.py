@@ -29,9 +29,12 @@ class App:
         self.cases, self.llm, self.sheets = cases, llm, load_sheets()
         self.reports = {}                     # (patient, corrections) → report: the LLM is slow, ask it once
 
-    def patient(self, pid):
+    def patient(self, pid, graded=True):
+        """A processed case; with graded=False also a view-only one (image and segmentation only)."""
         p = self.cases.patients.get(pid)
-        return p if p is not None and p.results is not None else None
+        if p is None:
+            return None
+        return p if p.results is not None or (not graded and p.view_only and p.stack) else None
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -78,8 +81,8 @@ class Handler(BaseHTTPRequestHandler):
             (r"/api/estat", lambda: views.status(app.cases)),
             (r"/api/m/fitxes/?", lambda: app.sheets),
             (r"/api/serie/(\w+)", self._series),
-            (r"/api/pacient/([\w ]+)", lambda pid: (p := app.patient(pid)) and views.patient_view(p, app.sheets)),
-            (r"/api/m/pila/([\w ]+)", lambda pid: (p := app.patient(pid)) and views.stack(p)),
+            (r"/api/pacient/([\w ]+)", lambda pid: (p := app.patient(pid, graded=False)) and views.patient_view(p, app.sheets)),
+            (r"/api/m/pila/([\w ]+)", lambda pid: (p := app.patient(pid, graded=False)) and views.stack(p)),
             (r"/img/(\w+)/(\d+)\.png", lambda k, z: self._image(views.slice_png, k, z)),
             (r"/capa/(\w+)/(\d+)\.png", lambda k, z: self._image(views.layer_png, k, z)),
         ])

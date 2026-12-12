@@ -13,7 +13,7 @@ python -m venv .venv
 pip install torch==2.4.1 --index-url https://download.pytorch.org/whl/cu121   # CUDA build of torch
 pip install -r ..\MuscleMap\requirements.txt
 pip install -e .[test,report]
-pytest                                                                        # 15 tests, a few seconds
+pytest                                                                        # all tests, a few seconds
 ```
 
 Check that the GPU is visible: `python -c "import torch; print(torch.cuda.is_available())"` must print `True`.

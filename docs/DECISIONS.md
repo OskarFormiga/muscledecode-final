@@ -120,6 +120,10 @@ One entry per block, **before** its code: what A and B do, the evidence, what we
 
 **Check:** 1 test on the synthetic case (status without folder names, table, a correction recomputed by the server, a PNG layer, report without LLM). In the browser with two synthetic cases: image and fat panes, prediagnostic, correction, printable report and chat fallback, no console errors.
 
+## Viewer: cases with no T1 are "view only"
+
+A case whose only axial series are fat-suppressed (TIRM/STIR) used to disappear: curation excludes them, because fat cannot be graded on them. Now, only when a case has no T1 at all, those series are loaded (`ingestion.ingest_view_only`), segmented with MuscleMap and shown with a banner: no grades, no fat map, no ranking, no report, no chat. Validation still uses `ingest` and keeps these cases out.
+
 ## Fixes after the 8 GB GPU run (report in PR 7)
 
 **Install:** `pip install -e .` failed because setuptools found two top-level packages (`muscledecode`, `validation`). Only `muscledecode` is installed now; `validation/` and `tests/` run from the repo root.

@@ -167,7 +167,9 @@ svg.i{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 .pkey{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mut);font-size:11.5px;margin-top:8px;align-items:center}
 .pkey i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
 .stag{font-size:10.5px;border-radius:4px;padding:0 5px;background:#f1f2f4;color:var(--mut);white-space:nowrap}
-.stag.ok{background:#dcefe2;color:#1e5b33} .stag.rev{background:#fdf2dc;color:#7a4b00}
+.stag.ok{background:#dcefe2;color:#1e5b33} .stag.rev{background:#fdf2dc;color:#7a4b00} .stag.vo{background:#eef0f3;color:#4a4f57}
+.voav{display:block;margin:0 0 8px;padding:7px 12px;border-left:3px solid #e0a23a;background:#fdf7ea;color:#5b3a00;border-radius:0 6px 6px 0;font-size:12.5px}
+.voav b{margin-right:6px}
 textarea.inp{min-height:60px;resize:vertical;font:inherit}
 .mod{display:block;font-size:11px;color:var(--faint);font-weight:400}
 .cors{margin:0 0 6px;padding-left:16px;color:#3a3f46}
@@ -712,6 +714,7 @@ details.sec[data-sec="tall"]>summary{white-space:nowrap}
 
     <!-- Vista Imatge: dues finestres sincronitzades (/img + /capa) -->
     <section class="view" id="vwImg">
+      <p class="voav" id="voAv" hidden></p>
       <div class="panes" id="panes" data-focus="seg">
         <div class="pane on" data-p="seg">
           <div class="ph"><span class="lbl" id="lSeg">Segmentació</span><span class="hint" id="hSeg">músculs i ossos</span></div>
@@ -923,10 +926,19 @@ function pintaLlista(){
   box.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{ obreSerie(b.dataset.k); vista("img"); });
 }
 function nCor(p){ return Object.values(S.cor[p]||{}).reduce((a,o)=>a+Object.keys(o).length,0); }
-function estatRev(p,nf,n){ if(S.signats[p]) return `<span class="stag ok" title="Validat per ${esc(S.signats[p].nom)}">validat</span>`;
+/* Cas sense T1 (només TIRM/STIR): es mostra imatge i segmentació, sense graus, greix ni comparació */
+const voDe=p=>S.series.find(s=>s.pacient===p&&s.nomes_visualitzacio)?.nomes_visualitzacio||null;
+const avisVO=vo=>`<b>Només visualització</b><span>${esc(vo)} Es mostren la imatge i la segmentació; sense graus, mapa de greix ni comparació.</span>`;
+function aplicaVO(){ const vo=voDe(S.pac), av=$("voAv"); av.hidden=!vo; if(vo) av.innerHTML=avisVO(vo);
+  const ch=document.querySelector('.chip[data-pane="ff"]'); ch.disabled=!!vo; ch.title=vo?"Sense mapa de greix: seqüència amb greix suprimit":"Mostrar o amagar la finestra";
+  if(vo&&S.show.ff){ S.show.ff=false; S.voOff=true; enfoca("seg"); }
+  else if(!vo&&S.voOff){ S.voOff=false; S.show.ff=true; disposa(); } }
+function estatRev(p,nf,n){ if(voDe(p)) return `<span class="stag vo" title="Només visualització: ${esc(voDe(p))}">només imatge</span>`;
+  if(S.signats[p]) return `<span class="stag ok" title="Validat per ${esc(S.signats[p].nom)}">validat</span>`;
   const c=nCor(p); if(c) return `<span class="stag rev" title="Graus corregits pel metge, pendent de validar">${c} corr.</span>`;
   return `<span class="m" title="Sèries processades">${nf}/${n}</span>`; }
 function pintaTabs(){   // engrunes: pacient › sèrie o vista
+  aplicaVO();
   $("crVw").textContent=S.vw==="dx"?"Prediagnòstic":!S.pac?"Imatge":S.mode==="serie"?(S.series.find(s=>s.key===S.serieSel)?.nom||""):"Pacient complet";
 }
 
@@ -1314,6 +1326,8 @@ function panellDx(){
    ====================================================================== */
 async function carregaPacient(p){
   try{ const d=await API.pacient(p); if(S.pac!==p) return;
+    if(d.nomes_visualitzacio){ $("dxPac").innerHTML=`Pacient <b>${esc(p)}</b>`; $("resum").hidden=true; $("patro").innerHTML="";
+      $("top").innerHTML=`<p class="voav">${avisVO(d.nomes_visualitzacio)}</p>`; pintaPanell(); return; }
     S.dades0=d; S.model=Object.fromEntries(d.totes.map(r=>[r.id,r.compat])); recalcula(); }
   catch(err){ $("top").innerHTML=`<p class="empty">${err.status===404?"Aquest servidor no ofereix /api/pacient.":"No s'han pogut carregar els graus. "+esc(err.message)}</p>`; }
 }
@@ -1675,7 +1689,7 @@ const COMPS=[["Pelvis",[["glutis",["gluteus_maximus","gluteus_medius","gluteus_m
   ["Cama",[["anterior i lateral",["tibialis_anterior","extensor_digitorum_longus","peroneus_longus"]],["posterior superficial",["medial_gastrocnemius","lateral_gastrocnemius","soleus"]],["posterior profund",["tibialis_posterior","flexor_digitorum_longus","flexor_hallucis_longus","popliteus"]]]]];
 const llistaCa=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" i "+a.at(-1);
 function pintaResum(){
-  const d=S.dades, R=resumCas(d), box=$("resum"); $("dxPac").innerHTML=d?.pacient?`Pacient <b>${esc(d.pacient)}</b>`:"";
+  const d=S.dades, R=resumCas(d), box=$("resum"); box.hidden=false; $("dxPac").innerHTML=d?.pacient?`Pacient <b>${esc(d.pacient)}</b>`:"";
   if(!d.taula?.length){ box.innerHTML=`<p class="empty">Sense graus encara.</p>`; return; }
   const pit=m=>{ const r=d.taula.find(x=>x.id===m); if(!r) return undefined; const g=["D","E"].map(c=>r[c]?.grau).filter(g=>g!==undefined&&g!=="NA"); return g.length?Math.max(...g):(["D","E"].some(c=>r[c]?.grau==="NA")?"NA":undefined); };
   const ch=(m,g)=>`<span class="mlink rc" data-id="${m}" title="Veure a la imatge">${g!==undefined&&g!=="NA"?`<i class="g g${g}">${g}</i>`:""}${esc(nomMusc(m))}</span>`;
