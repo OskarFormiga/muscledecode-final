@@ -14,6 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from muscledecode.comparator.sheets import load_sheets
+from muscledecode.report.template import GAP
 from muscledecode.ui import views
 from muscledecode.ui.cases import Cases
 
@@ -117,9 +118,12 @@ class Handler(BaseHTTPRequestHandler):
         if p is None:
             return None
         key = (pid, json.dumps(corrections, sort_keys=True))
-        if key not in self.app.reports:
-            self.app.reports[key] = views.report_view(p, corrections, self.app.sheets, self.app.cases.library, self.app.llm)
-        return self.app.reports[key]
+        if key in self.app.reports:
+            return self.app.reports[key]
+        report = views.report_view(p, corrections, self.app.sheets, self.app.cases.library, self.app.llm)
+        if self.app.llm is None or (report["resum"], report["interpretacio"]) != (GAP, GAP):
+            self.app.reports[key] = report        # a report whose LLM call failed is not kept: the next request retries
+        return report
 
     def _chat(self):
         if self.app.llm is None:              # the viewer then answers by searching the sheets' quotes
