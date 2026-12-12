@@ -7,6 +7,9 @@ import urllib.request
 
 DEFAULT_MODEL = "qwen3:8b"
 DEFAULT_URL = "http://127.0.0.1:11434"
+# Ollama's default context (4096 on qwen3:8b) is shorter than the interpretation prompt (~4.4k tokens with
+# the passages): Ollama then cuts the start of the prompt, which is the system prompt with the rules.
+DEFAULT_NUM_CTX = 8192
 
 SYSTEM = """Ets un assistent de redacció d'informes de ressonància magnètica muscular per a especialistes en malalties neuromusculars. Escrius en català, en registre científic i sense adjectius valoratius.
 Regles:
@@ -19,15 +22,15 @@ Regles:
 class OllamaClient:
     """Minimal /api/chat client: loopback only, no proxies, nothing stored."""
 
-    def __init__(self, model=DEFAULT_MODEL, url=DEFAULT_URL, timeout=120):
+    def __init__(self, model=DEFAULT_MODEL, url=DEFAULT_URL, timeout=120, num_ctx=DEFAULT_NUM_CTX):
         host = urllib.parse.urlparse(url).hostname or ""
         if host != "localhost" and not ipaddress.ip_address(host).is_loopback:
             raise ValueError("the LLM must run on this computer (loopback address)")
-        self.model, self.url, self.timeout = model, url.rstrip("/"), timeout
+        self.model, self.url, self.timeout, self.num_ctx = model, url.rstrip("/"), timeout, num_ctx
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
     def __call__(self, system, user):
-        body = {"model": self.model, "stream": False, "think": False, "options": {"temperature": 0.3},
+        body = {"model": self.model, "stream": False, "think": False, "options": {"temperature": 0.3, "num_ctx": self.num_ctx},
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
         request = urllib.request.Request(self.url + "/api/chat", data=json.dumps(body).encode(),
                                          headers={"Content-Type": "application/json"})
