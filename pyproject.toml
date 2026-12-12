@@ -1,7 +1,7 @@
 [project]
 name = "muscledecode"
 version = "0.1.0"
-description = "Análisis de RM muscular T1 en local. Herramienta de apoyo, no diagnóstico."
+description = "Local muscle MRI (T1) analysis. A support tool, not a diagnosis."
 requires-python = ">=3.10"
 dependencies = ["numpy", "SimpleITK"]
 
