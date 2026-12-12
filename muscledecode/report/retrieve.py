@@ -13,9 +13,9 @@ def build_query(results, comparison):
     return f"{QUERY_WORDS} {diseases} {muscles}"
 
 
-def retrieve(library, results, comparison, k=PASSAGES):
-    """About k passages, shared among the top diseases."""
-    query = build_query(results, comparison)
+def retrieve(library, results, comparison, k=PASSAGES, question=""):
+    """About k passages, shared among the top diseases. A chat question is added to the query."""
+    query = f"{question} {build_query(results, comparison)}"
     per_disease = max(1, k // max(len(comparison.top), 1))
     passages = []
     for candidate in comparison.top:

@@ -24,7 +24,7 @@ For each block: what each version does, with what evidence, what we keep and why
 | 3 | Fat and grade per muscle | image + mask → fat %, grade 0–4, signs | done |
 | 4 | Comparator | grades + signs → compatibility with the disease sheets, top 3 | done |
 | 5 | Report | case → Catalan report with verified citations | done |
-| 6 | Interface | Catalan viewer | pending |
+| 6 | Interface | cases folder → Catalan viewer on 127.0.0.1 | done |
 
 ## Data rules (mandatory)
 
@@ -41,4 +41,4 @@ pip install -e .[test]
 pytest
 ```
 
-To run the whole pipeline on the 8 labelled cases, see [`docs/RUN.md`](docs/RUN.md).
+To run the evaluation on the 8 labelled cases or open the viewer, see [`docs/RUN.md`](docs/RUN.md).

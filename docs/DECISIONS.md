@@ -101,3 +101,21 @@ One entry per block, **before** its code: what A and B do, the evidence, what we
 **CLI:** `python -m muscledecode <case> --musclemap ... --papers ... [--llm]` prints the report (`docs/RUN.md`).
 
 **Check:** 3 tests (BM25 picks the right passage; checker removes an invented citation, a wrong grade and a diagnosis; report with a fake LLM and without LLM). Locally: the 54 papers give 3,335 passages in 25 s; for textbook LAMA2 and TK2 profiles the first passages come from their own papers (Tan et al., Domínguez-González et al.). The real LLM is tested on the GPU PC (no Ollama here).
+
+## Block 6 · Interface (§6–7)
+
+**Base:** B's latest viewer (`visor.html`, Catalan), served by a new stdlib server. B's server (`musclemap_visor.py`) was not reused: it recomputed everything with its own analysis code.
+
+**Server (`muscledecode/ui/`):** `cases.py` runs every case through blocks 1–4 in a background thread and keeps the result in memory; `views.py` turns the outputs into the JSON and PNG the viewer asks for; `server.py` answers on 127.0.0.1 only (Host checked, no port sharing, no request log, nothing written to disk); `png.py` is a 20-line PNG encoder (no imaging dependency).
+
+**One logic, in Python:** the viewer had its own copy of the comparator and of the grade signs, used when the doctor corrects a grade (and it already differed: it ignored "variable" signs). Corrections are now sent to the server (`POST /api/pacient/<id>`), which recomputes signs S4–S11 and the ranking with blocks 3–4 and returns the full breakdown that the viewer draws.
+
+**Block 5 in the viewer:** the chat calls `/api/m/llm` (retrieval with the question + local LLM + sentence check). The printable report takes its lists, written paragraphs and limitations from `/api/m/informe` (block 5 text, cached per case and corrections).
+
+**Removed from the viewer (290 → 171 KB):** demo mode with an invented patient; the embedded copy of the sheets (served by `/api/m/fitxes`); the JS comparator; layers the pipeline does not compute (high signal without label, subcutaneous thickness, % unlabelled, scale per region, compartment fat). The thigh compartments stay, from a muscle → compartment table in `labels.py` (§3.1).
+
+**Demo detail:** case folders are named after the disease; the viewer shows «Cas 01…» so the answer is not on screen.
+
+**Small changes in blocks 3–5:** `fat_maps` is public so the viewer shows the same map that was graded; `Candidate.findings` keeps every finding that counted; the report is split into `write` (paragraphs) and `render` (Markdown), and `answer` serves the chat.
+
+**Check:** 1 test on the synthetic case (status without folder names, table, a correction recomputed by the server, a PNG layer, report without LLM). In the browser with two synthetic cases: image and fat panes, prediagnostic, correction, printable report and chat fallback, no console errors.

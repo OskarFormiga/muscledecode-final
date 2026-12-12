@@ -14,9 +14,26 @@ NO_FAT_REFERENCE = "no fat reference in this series"
 BORDER_SIGNS = {"vastus_lateralis": ("S1", 1), "rectus_femoris": ("S2", -1)}
 
 
-def quantify(volumes, masks):
-    """Return (results, signs). Volumes and masks are the series of one patient, in the same order."""
-    fat = [fat_map(n4_correct(v), m.labels) for v, m in zip(volumes, masks)]
+def fat_maps(volumes, masks):
+    """Fat fraction map (z, y, x) of each series, or None where there is no fat reference."""
+    return [fat_map(n4_correct(v), m.labels) for v, m in zip(volumes, masks)]
+
+
+def worst_by_muscle(results):
+    """{muscle: grade of its most affected evaluable side}."""
+    worst = {}
+    for r in results:
+        if r.grade is not None:
+            worst[r.muscle] = max(worst.get(r.muscle, 0), r.grade)
+    return worst
+
+
+def quantify(volumes, masks, fat=None):
+    """Return (results, signs). Volumes and masks are the series of one patient, in the same order.
+
+    `fat`: the maps from `fat_maps` when the caller already has them (the viewer shows them).
+    """
+    fat = fat_maps(volumes, masks) if fat is None else fat
     slice_regions = [[regions.slice_region(z) for z in m.labels] for m in masks]
     keep = regions.single_stack(volumes, slice_regions)
     z_mm = [regions.slice_z_mm(v) for v in volumes]
@@ -50,11 +67,6 @@ def quantify(volumes, masks):
 
 
 def _signs(results, central, fat, masks):
-    worst = {}
-    for r in results:
-        if r.grade is not None:
-            worst[r.muscle] = max(worst.get(r.muscle, 0), r.grade)
-
     differences = {"S1": [], "S2": [], "S3": []}
     for label, slices in central.items():
         name = labels.name(label)
@@ -70,4 +82,4 @@ def _signs(results, central, fat, masks):
                 d = signs.interface_minus_rest(mask == label, gastrocnemii, f)
                 if d is not None:
                     differences["S3"].append(d)
-    return {**signs.image_signs(differences), **signs.grade_signs(worst)}
+    return {**signs.image_signs(differences), **signs.grade_signs(worst_by_muscle(results))}

@@ -37,3 +37,10 @@ def body_part(label):
 
 def is_lower_limb_muscle(label):
     return label in LOWER_LIMB and label not in BONES and name(label) is not None
+
+# §3.1 Thigh compartment of each muscle: 1 anterior, 2 medial, 3 posterior (the viewer draws their borders).
+COMPARTMENT = {
+    **dict.fromkeys(("vastus_lateralis", "vastus_intermedius", "vastus_medialis", "rectus_femoris", "sartorius"), 1),
+    **dict.fromkeys(("gracilis", "adductor_magnus", "adductor_longus", "adductor_brevis"), 2),
+    **dict.fromkeys(("semimembranosus", "semitendinosus", "biceps_femoris_long_head", "biceps_femoris_short_head"), 3),
+}

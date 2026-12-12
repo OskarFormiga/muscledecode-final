@@ -1,0 +1,112 @@
+"""§6 Every case of a folder run through blocks 1–4 in a background thread, kept in memory only.
+
+Cases are shown as "Cas 01", "Cas 02"…: folder names (often the disease) never reach the viewer.
+"""
+
+import threading
+import time
+import traceback
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from muscledecode import labels
+from muscledecode.comparator import compare
+from muscledecode.contract import Comparison, Mask, Volume
+from muscledecode.ingestion import ingest
+from muscledecode.quantification import fat_maps, quantify, regions
+from muscledecode.segmentation import segment_volume
+
+
+@dataclass
+class Series:
+    key: str
+    patient: str
+    description: str
+    status: str = "pendent"          # pendent → processant → fet | error · exclosa (curation)
+    reason: str = ""
+    volume: Volume | None = None
+    mask: Mask | None = None
+    fat: np.ndarray | None = None
+    regions: list = field(default_factory=list)      # per slice: {'L': region or None, 'R': ...}
+    label_values: tuple = ()                          # lower-limb labels present; index + 1 = value in /capa
+    seconds: float = 0.0
+
+
+@dataclass
+class Patient:
+    id: str
+    folder: Path
+    series: list = field(default_factory=list)
+    results: list | None = None
+    signs: dict | None = None
+    comparison: Comparison | None = None
+    stack: list = field(default_factory=list)        # [(series key, z, z_mm)], head first
+
+    def done(self):
+        return [s for s in self.series if s.status == "fet"]
+
+
+class Cases:
+    def __init__(self, folder, segmenter, build_library=None):
+        folders = sorted(p for p in Path(folder).iterdir() if p.is_dir() and any(p.iterdir()))
+        self.patients = {f"Cas {i:02d}": Patient(f"Cas {i:02d}", p) for i, p in enumerate(folders, 1)}
+        self.segmenter, self.build_library = segmenter, build_library
+        self.library, self.log, self.current, self.finished = None, [], None, False
+
+    def series(self, key):
+        return next((s for p in self.patients.values() for s in p.series if s.key == key), None)
+
+    def start(self):
+        threading.Thread(target=self._run, daemon=True).start()
+
+    def _note(self, text):
+        self.log.append(f"{time.strftime('%H:%M:%S')} {text}")
+
+    def _run(self):
+        for p in self.patients.values():
+            volumes, skipped = ingest(p.folder)
+            p.series = [Series(f"c{p.id[-2:]}s{i}", p.id, v.description, volume=v) for i, v in enumerate(volumes)]
+            p.series += [Series(f"c{p.id[-2:]}x{i}", p.id, s.description, "exclosa", s.reason)
+                         for i, s in enumerate(skipped)]
+            self._note(f"{p.id}: {len(volumes)} sèries T1 axials, {len(skipped)} excloses")
+        if self.build_library:
+            self._note("Indexant la literatura…")
+            self.library = self.build_library()
+        todo = [s for p in self.patients.values() for s in p.series if s.status == "pendent"]
+        for p in self.patients.values():
+            try:
+                self._process(p, todo)
+            except Exception:                         # one bad case must not stop the others
+                traceback.print_exc()                 # local console only; the viewer gets no paths
+                for s in p.series:
+                    if s.status != "exclosa":
+                        s.status, s.reason = "error", "error en processar la sèrie"
+                self._note(f"{p.id}: error")
+        self.current, self.finished = None, True
+        self._note("Fet.")
+
+    def _process(self, p, todo):
+        series = [s for s in p.series if s.status == "pendent"]
+        for s in series:
+            self.current = {"i": todo.index(s) + 1, "n": len(todo), "pct": 0}
+            s.status, start = "processant", time.time()
+            s.mask = segment_volume(self.segmenter, s.volume)
+            s.seconds = round(time.time() - start, 1)
+        if not series:
+            return
+        volumes, masks = [s.volume for s in series], [s.mask for s in series]
+        fat = fat_maps(volumes, masks)
+        p.results, p.signs = quantify(volumes, masks, fat)
+        p.comparison = compare(p.results, p.signs)
+        for s, f in zip(series, fat):
+            s.fat, s.regions = f, [regions.slice_region(z) for z in s.mask.labels]
+            s.label_values = tuple(int(v) for v in np.unique(s.mask.labels)
+                                   if v in labels.LOWER_LIMB and labels.name(int(v)))
+        keep = regions.single_stack(volumes, [s.regions for s in series])
+        p.stack = sorted(((s.key, z, float(regions.slice_z_mm(s.volume)[z])) for s, zs in zip(series, keep) for z in zs),
+                         key=lambda e: -e[2])
+        for s in series:
+            s.status = "fet"
+        self._note(f"{p.id}: {len(p.results)} músculs quantificats")

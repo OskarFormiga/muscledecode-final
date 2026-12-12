@@ -23,6 +23,15 @@ def _cell(r):
     return "no avaluable" if r.grade is None else f"{r.grade} ({r.fat_pct:.0f} %)" + ("" if r.stable else " ·")
 
 
+def listed(results, sheets):
+    """{'affected', 'spared', 'not_evaluable'}: "Gluti major D, ..." or "cap"."""
+    def names(test):
+        return ", ".join(sorted({f"{muscle_name(r.muscle, sheets)} {SIDE[r.side]}" for r in results if test(r)})) or "cap"
+    return {"affected": names(lambda r: r.grade is not None and r.grade >= 2),
+            "spared": names(lambda r: r.grade is not None and r.grade <= 1),
+            "not_evaluable": names(lambda r: r.not_evaluable)}
+
+
 def render(results, signs, comparison, paragraphs, passages, removed, sheets):
     by = {(r.muscle, r.side): r for r in results}
     name = lambda m: muscle_name(m, sheets)  # noqa: E731
@@ -36,11 +45,10 @@ def render(results, signs, comparison, paragraphs, passages, removed, sheets):
                      f"{_cell(by.get((muscle, 'R')))} | {_cell(by.get((muscle, 'L')))} |")
     lines += ["", "· = el grau canvia si els llindars es mouen ±10 %.", ""]
 
-    def listed(test):
-        return ", ".join(sorted({f"{name(r.muscle)} {SIDE[r.side]}" for r in results if test(r)})) or "cap"
-    lines += [f"**Afectats (grau ≥ 2):** {listed(lambda r: r.grade is not None and r.grade >= 2)}", "",
-              f"**Conservats (grau ≤ 1):** {listed(lambda r: r.grade is not None and r.grade <= 1)}", "",
-              f"**No avaluables:** {listed(lambda r: r.not_evaluable)}", ""]
+    groups = listed(results, sheets)
+    lines += [f"**Afectats (grau ≥ 2):** {groups['affected']}", "",
+              f"**Conservats (grau ≤ 1):** {groups['spared']}", "",
+              f"**No avaluables:** {groups['not_evaluable']}", ""]
 
     sign_label = {s["id"]: s["label_ca"] for s in sheets["signs"]}
     value = {True: "sí", False: "no", None: "no calculable"}

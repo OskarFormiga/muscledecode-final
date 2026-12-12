@@ -71,6 +71,7 @@ class Candidate:
     compat: float | None         # 0–100 compatibility, not a probability
     supports: tuple              # Findings that fit
     against: tuple               # Findings that penalise
+    findings: tuple = ()         # every Finding that counted, heaviest first (the viewer explains the score)
 
 
 @dataclass(frozen=True)

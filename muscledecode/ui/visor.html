@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MuscleDecode · Visor de suport</title>
+<meta name="claude:search" content="Visor de ressonància de cuixa i cama amb dues finestres sincronitzades: segmentació de músculs amb llegenda i mesures d'os, i mapa de greix amb escala Mercuri. Inclou prediagnòstic orientatiu amb cites, resum i xat. Estil d'aplicació d'escriptori clara i minimalista. En aquesta pàgina funciona amb dades sintètiques.">
+<style>
+/* MuscleDecode · visor.html — autocontingut, sense xarxa. Servit per musclemap_visor.py (127.0.0.1:8765). */
+:root{
+  --bg:#fff; --side:#fbfbfc; --line:#ececef; --line2:#e2e3e7; --ink:#1f2328; --mut:#6b7079; --faint:#9a9fa8;
+  --acc:#1a56f0; --acc-bg:#e9f0fe; --hov:#f3f4f6;
+  --v-bg:#000; --v-txt:#e3e6ea; --v-mut:#9aa0a8;
+  --warn:#9a5800; --ok:#2f7a45; --bad:#b3382b;
+  --g0:#d5ead8; --g1:#c3dc98; --g2:#efd277; --g3:#eaa064; --g4:#c0473a;
+  --sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --disp:"Rockwell Extra Bold","Rockwell","Bodoni MT Black","Georgia",serif;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{font:13px/1.45 var(--sans);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px;border-radius:3px}
+.num{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+svg.i{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+.app{--sw:212px;--pw:320px;display:grid;grid-template-columns:var(--sw) minmax(0,1fr) var(--pw);grid-template-rows:minmax(0,1fr) 26px;height:100vh}
+.app.noside{--sw:0px} .app.nopanel{--pw:0px}
+.app.noside .side,.app.nopanel .panel{display:none}
+.app.dxv{--pw:0px} .app.dxv .panel{display:none}
+.side{grid-area:1/1} .center{grid-area:1/2} .panel{grid-area:1/3}
+.crumb>b,.crumb>#crVw{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
+.leg td:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1px;width:100%}
+
+/* ---------- barra lateral (com Hermes) ---------- */
+.side{background:var(--side);border-right:1px solid var(--line);overflow:auto;padding:10px 8px 14px}
+.nav a{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:6px;color:#3b4048;cursor:pointer;text-decoration:none}
+.nav a:hover{background:var(--hov)}
+.nav a[aria-current="page"]{background:var(--acc-bg);color:var(--ink)}
+.lbl{display:flex;align-items:center;gap:7px;margin:18px 8px 6px;font-size:10.5px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:var(--acc)}
+.lbl::before{content:"";width:8px;height:8px;flex:none;background:conic-gradient(var(--acc) 25%,transparent 0 50%,var(--acc) 0 75%,transparent 0);background-size:4px 4px}
+.lbl small{font-weight:400;letter-spacing:0;color:var(--faint);font-size:11px;text-transform:none}
+.ptr{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:4px 6px;border-radius:6px;color:#3b4048;font-size:12.5px}
+.ptr:hover{background:var(--hov)}
+.ptr[aria-current="true"]{background:var(--acc-bg)}
+.ptr .chev{width:12px;height:12px;flex:none;color:var(--faint);transition:transform .15s}
+.ptr[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.ptr .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptr .m,.it .m{color:var(--faint);font-size:11px}
+.tree{margin:0 0 6px 12px;padding-left:8px;border-left:1px solid var(--line2)}
+.it{display:flex;align-items:center;gap:7px;width:100%;text-align:left;padding:2px 6px;border-radius:5px;color:#4a5059;font-size:12px}
+.it:hover:not([disabled]){background:var(--hov)}
+.it[aria-current="true"]{background:var(--acc-bg);color:var(--ink)}
+.it[disabled]{color:var(--faint);cursor:default}
+.it .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .st{width:5px;height:5px;border-radius:50%;flex:none;background:#c3c6cc}
+.it[aria-current="true"] .st{background:var(--acc)}
+.it.proc .st{background:var(--acc);animation:pl 1s infinite}
+.it.err .st{background:var(--bad)}
+.grp{margin:6px 8px;color:var(--faint);font-size:12px}
+@keyframes pl{50%{opacity:.3}}
+
+/* ---------- centre ---------- */
+.center{display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+.crumb{display:flex;align-items:center;gap:8px;height:42px;padding:0 10px;border-bottom:1px solid var(--line);color:#3b4048;font-size:12.5px}
+.crumb b{font-weight:500}
+.crumb .sep{color:var(--faint)}
+.crumb .tabs{display:flex;gap:16px;margin-left:8px}
+.crumb .tabs button{color:var(--mut);padding:10px 0;border-bottom:1.5px solid transparent}
+.crumb .tabs button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.crumb .tabs button[disabled]{color:#c3c6cc;cursor:default}
+.grow{flex:1}
+.tbtn{color:var(--mut);padding:4px 8px;border-radius:6px;display:inline-flex;align-items:center;gap:6px}
+.tbtn:hover{background:var(--hov);color:var(--ink)}
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+
+/* dues finestres */
+.panes{flex:1;min-height:0;display:grid;grid-template-columns:1.75fr 1fr;gap:12px;padding:12px 14px 6px;transition:grid-template-columns .25s ease}
+.pane{display:flex;flex-direction:column;min-height:0;cursor:pointer}
+.ph{display:flex;align-items:center;gap:10px;height:26px;padding:0 2px}
+.ph .lbl{margin:0}
+.pane:not(.on) .ph .lbl{color:var(--mut)}
+.pane:not(.on) .ph .lbl::before{background:conic-gradient(#a6abb3 25%,transparent 0 50%,#a6abb3 0 75%,transparent 0);background-size:4px 4px}
+.ph .hint{color:var(--faint);font-size:11.5px}
+.vp{position:relative;flex:1;min-height:0;background:var(--v-bg);border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1px var(--line2)}
+.pane.on .vp{box-shadow:0 0 0 1.5px var(--acc)}
+.stack{position:relative}
+.stack canvas{position:absolute;left:0;top:0}
+.stack canvas.ov{cursor:crosshair}
+.ori{position:absolute;font-size:11.5px;font-weight:600;color:#bfc4ca;pointer-events:none}
+.corner .w{pointer-events:auto;cursor:help}
+.leg tr.r.sel td,.fb.sel{background:var(--acc-bg)}
+.leg tr.r{cursor:pointer} .fb{cursor:pointer}
+.avt{width:100%;border-collapse:collapse;font-size:12.5px}
+.avt td{padding:3px 2px;height:22px}
+.avt td.c{width:34px;text-align:center}
+.avt .pd.w{cursor:pointer;width:8px;height:8px}
+.avt tr:hover td{background:var(--hov)}
+#bSel{color:var(--acc);background:var(--acc-bg)}
+.corner{position:absolute;font-size:11.5px;line-height:1.55;color:var(--v-mut);pointer-events:none;text-shadow:0 0 3px #000}
+.corner b{color:var(--v-txt);font-weight:500}
+.cTL{left:12px;top:9px} .cTR{right:12px;top:9px;text-align:right} .cBL{left:12px;bottom:9px}
+.cBL .w{color:#e5b462}
+.state{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--v-mut);text-align:center;padding:20px;font-size:12.5px}
+.state h3{margin:0;color:var(--v-txt);font-weight:500;font-size:14px}
+.state a{color:#8ab4f8}
+.state code{color:var(--v-txt)}
+#hover{position:fixed;z-index:30;pointer-events:none;background:#fff;border:1px solid var(--line2);border-radius:7px;padding:5px 9px;font-size:12.5px;color:var(--ink);display:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+#hover .m{color:var(--mut)}
+.sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;flex:none}
+.scrub{display:flex;align-items:center;gap:12px;padding:4px 16px 8px;color:var(--mut);font-size:12px}
+.track{position:relative;flex:1;height:20px}
+.track input{position:absolute;inset:2px 0 auto;width:100%;margin:0;accent-color:var(--acc)}
+.ticks{position:absolute;left:8px;right:8px;top:0;height:20px;pointer-events:none}
+.ticks i{position:absolute;bottom:0;width:2px;height:5px;background:#e0a23a;border-radius:1px}
+.ticks i.s{top:0;bottom:auto;height:20px;width:1px;background:#b9bdc4}
+
+/* composer (com Hermes) */
+.center{position:relative}
+.fchat{position:absolute;z-index:20;right:16px;bottom:14px;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.fab{width:44px;height:44px;border-radius:50%;border:0;background:#1f2328;box-shadow:0 6px 18px rgba(0,0,0,.22);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.fab:hover{background:#3a3f46}.fab[aria-expanded="true"]{background:var(--acc)}
+.fbody{width:min(400px,calc(100vw - 40px));background:#fff;border:1px solid var(--line2);border-radius:12px;box-shadow:0 12px 36px rgba(0,0,0,.16);display:flex;flex-direction:column;max-height:58vh}
+.fhd{display:flex;align-items:center;gap:8px;padding:8px 10px 6px 14px;border-bottom:1px solid var(--line)}
+.fhd .lbl{margin:0}
+.flog{overflow:auto;padding:12px 14px}
+.flog .chat{margin:0}
+.fchat .compose{max-width:none;margin:8px;box-shadow:none}
+#vwImg{padding-bottom:0} .doc{padding-bottom:40px}
+/* barra d'eines */
+.crumbtxt{display:flex;align-items:center;gap:8px;min-width:0}
+.app:not(.noside) .crumbtxt{display:none}
+.stack{transform-origin:center center}
+.ms{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.vp[data-eina="sel"] canvas.ov{cursor:default} .vp[data-eina="wl"] canvas.ov{cursor:ns-resize} .vp[data-eina="pan"] canvas.ov{cursor:move} .vp[data-eina="regle"] canvas.ov{cursor:crosshair}
+.scale{display:flex;align-items:center;gap:6px;margin-top:3px}
+.scale i{display:block;height:5px;border:1.5px solid #c9ced4;border-top:0}
+.navb{position:absolute;right:10px;bottom:10px;display:flex;gap:6px;align-items:flex-end;z-index:2}
+.sil{cursor:pointer;opacity:.9} .sil:hover{opacity:1} .sil svg{display:block;width:100%;height:100%}
+.loc{position:relative;border:1px solid #3a3f46;border-radius:4px;overflow:hidden;cursor:pointer;background:#000;z-index:2}
+.loc canvas{display:block;width:100%;height:100%;image-rendering:auto}
+.loc i{position:absolute;left:0;right:0;top:0;height:0;border-top:1.5px solid #8ab4f8;pointer-events:none}
+.loc span{position:absolute;left:4px;top:2px;font-size:10px;color:var(--v-mut);pointer-events:none}
+.g.cor{position:relative}
+.g.cor::after{content:"";position:absolute;right:1px;top:1px;border-left:6px solid transparent;border-top:6px solid #1f2328}
+.g4.cor::after{border-top-color:#fff}
+.gsel{display:flex;gap:4px;margin:6px 0 8px}
+.gsel .g{width:34px;height:26px;cursor:pointer}
+.gsel .g[aria-pressed="true"]{box-shadow:0 0 0 2px #1f2328}
+.pic svg{display:block;width:100%;height:auto;max-width:560px}
+.pgrid{display:grid;gap:6px 8px;align-items:center;max-width:620px}
+.pgrid .ph2{font-size:11.5px;font-weight:600;text-align:center}
+.pgrid .prl{font-size:11.5px;color:var(--mut);line-height:1.3}
+.pcell{position:relative;border:1px solid var(--line);border-radius:6px;padding:12px 4px 4px;display:flex;justify-content:center;background:#fff}
+.pcell canvas{display:block;width:100%;height:auto;max-height:190px;object-fit:contain;cursor:pointer}
+.pcell .pD,.pcell .pE{position:absolute;top:1px;font-size:10px;color:var(--faint)} .pcell .pD{left:6px} .pcell .pE{right:6px}
+.pic .mu{stroke:#fff;stroke-width:1;cursor:pointer}
+.pic .mu:hover{stroke:#1f2328;stroke-width:2}
+.pic .mu.ko{stroke:#b3382b;stroke-width:2.2}
+.pic .ol{fill:#f6f6f7;stroke:#c9cdd3;stroke-width:1.2}
+.pic .os{fill:#e1e3e6;stroke:#b9bdc4;stroke-width:.8}
+.pic text{font:11px var(--sans);fill:#6b7079}
+.pic text.h{fill:#1f2328;font-weight:600}
+.ptabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 10px}
+.pkey{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mut);font-size:11.5px;margin-top:8px;align-items:center}
+.pkey i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.stag{font-size:10.5px;border-radius:4px;padding:0 5px;background:#f1f2f4;color:var(--mut);white-space:nowrap}
+.stag.ok{background:#dcefe2;color:#1e5b33} .stag.rev{background:#fdf2dc;color:#7a4b00}
+textarea.inp{min-height:60px;resize:vertical;font:inherit}
+.mod{display:block;font-size:11px;color:var(--faint);font-weight:400}
+.cors{margin:0 0 6px;padding-left:16px;color:#3a3f46}
+.pop .btnrow{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}
+.pop .btn{padding:3px 10px;font-size:12px}
+
+.ib{width:26px;height:26px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;color:var(--mut);flex:none}
+.ib:hover{background:var(--hov);color:var(--ink)}
+.ib[aria-pressed="true"]{color:var(--acc)}
+.tools{display:flex;align-items:center;gap:4px;margin-left:6px;overflow:hidden}
+.tools>*{flex:none}
+.chip.ic{padding:3px 6px;display:inline-flex;align-items:center}
+.vsep{width:1px;height:16px;background:var(--line2);margin:0 6px;flex:none}
+.chip{padding:3px 9px;border-radius:6px;color:var(--mut);font-size:12.5px;white-space:nowrap}
+.chip:hover{background:var(--hov);color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--acc-bg);color:var(--acc)}
+.opc{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:12.5px;margin-left:6px;white-space:nowrap}
+.opc input{width:84px;accent-color:var(--acc)}
+.px{margin-left:auto;color:var(--faint);width:22px;height:22px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center}
+.px:hover{background:var(--hov);color:var(--ink)}
+/* seccions plegables del panell */
+.sec{border-bottom:1px solid var(--line)}
+.sec>summary{list-style:none;cursor:pointer;margin:0;padding:12px 0 10px}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary::after{content:"";margin-left:auto;width:6px;height:6px;border-right:1.4px solid var(--faint);border-bottom:1.4px solid var(--faint);transform:rotate(45deg);margin-top:-3px}
+.sec:not([open])>summary::after{transform:rotate(-45deg);margin-top:0}
+.sec>div{padding:0 0 12px}
+.pop .sw2{padding:4px 0}
+.compose{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto;border:1px solid var(--line2);border-radius:10px;padding:5px 6px 5px 12px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.compose:focus-within{border-color:#b9c6e8}
+.compose .plus{color:var(--mut);font-size:17px;line-height:1}
+.compose input{flex:1;border:0;outline:0;padding:6px 0;font-size:13px;background:transparent}
+.compose .send{width:28px;height:28px;border-radius:50%;background:#1f2328;color:#fff;display:flex;align-items:center;justify-content:center}
+.compose .send:hover{background:#3a3f46}
+
+/* vista prediagnòstic (com el xat d'Hermes) */
+.doc{flex:1;min-height:0;overflow:auto}
+.docin{max-width:760px;margin:0 auto;padding:30px 24px 20px}
+.disp{font-family:var(--disp);font-weight:900;color:var(--acc);letter-spacing:1.5px;text-transform:uppercase;line-height:1;margin:0}
+.docin>.disp{font-size:34px;text-align:center}
+.tag{display:block;text-align:center;color:var(--mut);margin:10px 0 26px}
+.notice{border-left:2px solid #e0a23a;background:#fdf7ea;color:#5b3a00;padding:7px 11px;margin:0 0 14px;border-radius:0 6px 6px 0}
+.dx{border-bottom:1px solid var(--line)}
+.dx:first-of-type{border-top:1px solid var(--line)}
+.dx>summary{list-style:none;cursor:pointer;padding:11px 2px 10px;display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:2px 8px;align-items:baseline}
+.dx>summary::-webkit-details-marker{display:none}
+.dx>summary:hover .nm{color:var(--acc)}
+.dx .rk{color:var(--faint)}
+.dx .nm{font-weight:600;font-size:13.5px}
+.dx .nm small{font-weight:400;color:var(--mut)}
+.dx .v{font-size:18px;font-weight:600;text-align:right}
+.dx .bar{grid-column:2/4;height:4px;background:#eef0f3;border-radius:2px;overflow:hidden;margin-top:5px}
+.dx .bar i{display:block;height:100%;background:var(--acc)}
+.dx .ct{grid-column:2/4;color:var(--mut);font-size:12px;margin-top:4px}
+.ev{width:100%;border-collapse:collapse;margin:0 0 12px;font-size:12.5px}
+.ev th{text-align:left;font-weight:500;color:var(--mut);font-size:11.5px;padding:3px 4px;border-bottom:1px solid var(--line)}
+.ev td{padding:3px 4px;border-bottom:1px solid #f3f4f6}
+.ev tr[data-tip]{cursor:help}
+.ev tr[data-tip]:hover td{background:var(--hov)}
+.ev td.s{width:18px;font-weight:700;text-align:center}
+.ev td.r{text-align:right;width:56px}
+.y{color:var(--ok)} .h{color:#a86a00} .x{color:var(--bad)}
+.xp{font-size:11px;color:#6a4fa3;margin-left:5px}
+.h3{margin:26px 0 8px}
+.prose p{margin:0 0 7px}
+.prose .k{color:var(--mut)}
+.mlink{border-bottom:1px dotted #c9cdd3;cursor:pointer}
+.mlink:hover{color:var(--acc);border-bottom-color:var(--acc)}
+.chat{display:flex;flex-direction:column;gap:16px;margin-top:6px}
+.q{align-self:flex-end;background:#f4f5f7;border-radius:10px;padding:8px 12px;max-width:80%}
+.a p{margin:0 0 6px}
+.cite{border-left:2px solid #d3d7dd;padding:1px 0 1px 10px;margin:6px 0 0;color:#3a3f46;font-size:12.5px}
+.cite small{display:block;color:var(--mut);font-size:11.5px}
+.via{color:var(--faint);font-size:11.5px}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.sugg button{border:1px solid var(--line2);border-radius:14px;padding:3px 10px;color:var(--mut);font-size:12px}
+.sugg button:hover{color:var(--ink);border-color:#c9cdd3}
+.sign{display:grid;gap:8px;max-width:520px}
+.sign label{display:flex;gap:8px;align-items:flex-start;color:#3a3f46}
+.sign input[type=checkbox]{margin-top:3px;accent-color:var(--acc)}
+.inp{border:1px solid var(--line2);border-radius:8px;padding:7px 10px;background:#fff;width:100%}
+.inp:focus{outline:0;border-color:#9fb4ea}
+.btn{border:1px solid var(--line2);border-radius:8px;padding:6px 14px;background:#fff;white-space:nowrap}
+.btn:hover{background:var(--hov)}
+.btn.pri{background:#1f2328;color:#fff;border-color:#1f2328}
+.btn.pri:hover{background:#3a3f46}
+.btn[disabled]{opacity:.4;cursor:default}
+.signed{color:var(--ok)}
+.lnk{color:var(--acc);cursor:pointer}
+.lnk:hover{text-decoration:underline}
+.note{color:var(--mut);font-size:12px;margin-top:8px}
+
+/* avaluació */
+.kpi{display:flex;justify-content:center;gap:40px;margin:6px 0 22px}
+.kpi div{display:flex;flex-direction:column;align-items:center}
+.kpi b{font-size:26px;font-weight:600}
+.kpi span{color:var(--mut);font-size:12px}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{text-align:left;font-weight:500;color:var(--mut);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
+.tbl td{padding:7px 8px;border-bottom:1px solid #f3f4f6}
+.pos{display:inline-block;min-width:24px;text-align:center;border-radius:4px;padding:0 5px;background:#f1f2f4;font-weight:600}
+.pos.t3{background:#dcefe2;color:#1e5b33}
+
+/* ---------- panell dret contextual ---------- */
+.panel{border-left:1px solid var(--line);overflow:auto;padding:4px 16px 20px;background:var(--bg)}
+.panel .lbl{margin:16px 0 8px}
+.pt{display:flex;align-items:baseline;justify-content:space-between;margin:12px 0 0}
+.pt h2{margin:0;font-size:14px;font-weight:600}
+.pt span{color:var(--mut);font-size:12px}
+.leg{width:100%;border-collapse:collapse;font-size:12.5px}
+.leg td{padding:3px 2px;height:24px}
+.leg tr.r:hover td{background:var(--hov);cursor:default}
+.leg td.c{width:30px;text-align:center;color:var(--mut)}
+.leg td.v{width:72px;text-align:right;color:var(--mut);white-space:nowrap}
+.leg th{white-space:nowrap}
+.leg.l2{font-size:13px} .leg.l2 td{height:30px;padding:4px 4px;border-bottom:1px solid var(--line)} .leg.l2 tr:last-child td{border-bottom:0}
+.leg.l2 th{font-size:11px;font-weight:500;color:var(--mut);text-align:left;padding:0 4px 6px;border-bottom:1px solid var(--line2)} .leg.l2 th.v{text-align:right}
+.leg.l2 td.v{width:58px;color:var(--ink)} .leg.l2 td.nd{color:#b7791f;font-size:11.5px}
+.unit{margin:6px 4px 0;font-size:11px;color:var(--mut)}
+.leg th{font-weight:500;color:var(--faint);font-size:11px;text-align:right;padding:0 2px 3px}
+.leg th:first-child{text-align:left}
+.pd{display:inline-block;width:6px;height:6px;border-radius:50%;background:#1f2328}
+.pd.o{background:none;border:1px solid #c3c6cc}
+.pd.w{background:#e0a23a}
+.kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:12.5px}
+.kv span:nth-child(odd){color:var(--mut)}
+.kv span:nth-child(even){text-align:right}
+.sw2{display:flex;align-items:center;justify-content:space-between;padding:5px 0;font-size:12.5px}
+.tgl{width:30px;height:17px;border-radius:9px;background:#d4d7dc;position:relative;flex:none;transition:background .15s}
+.tgl::after{content:"";position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.tgl[aria-checked="true"]{background:var(--acc)}
+.tgl[aria-checked="true"]::after{left:15px}
+.rng{display:grid;grid-template-columns:76px 1fr 30px;align-items:center;gap:8px;font-size:12.5px;color:var(--mut);padding:3px 0}
+.rng input{accent-color:var(--acc)}
+.rng span{text-align:right}
+.merc{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
+.merc div{border-radius:4px;padding:5px 4px;text-align:center}
+.merc b{display:block;font-size:13px}
+.merc span{font-size:10.5px;color:#30353b}
+.merc .g4 span,.merc .g4 b{color:#fff}
+.ramp{height:6px;border-radius:3px;margin:10px 0 3px}
+.rampt{display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
+.fb{display:grid;grid-template-columns:minmax(0,1fr) 70px 38px;gap:8px;align-items:center;font-size:12.5px;height:22px}
+.fb .b{height:5px;background:#eef0f3;border-radius:3px;overflow:hidden}
+.fb .b i{display:block;height:100%}
+.fb span:last-child{text-align:right;color:var(--mut)}
+.fb>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gt{width:100%;border-collapse:collapse}
+.gt th{font-weight:500;color:var(--faint);font-size:11px;text-align:center;padding:0 0 3px}
+.gt th:first-child{text-align:left}
+.gt td{padding:1px 0;height:24px;font-size:12.5px}
+.gt tr.rg td{padding:9px 0 2px;color:var(--faint);font-size:11.5px;height:auto}
+.gt tr.m:hover td{background:var(--hov)}
+.gt td.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:1px;width:100%}
+.gt td.n.nd{color:var(--faint)}
+.gt td.c{width:38px;text-align:center;padding:1px 2px}
+.g{display:inline-flex;align-items:center;justify-content:center;width:32px;height:20px;border-radius:4px;font-size:12px;font-weight:600;color:#1f2328}
+button.g:hover{box-shadow:0 0 0 1.5px #1f2328}
+.g0{background:var(--g0)} .g1{background:var(--g1)} .g2{background:var(--g2)} .g3{background:var(--g3)} .g4{background:var(--g4);color:#fff}
+.g.u{outline:1px dashed rgba(31,35,40,.6);outline-offset:-3px}
+.g.na{background:repeating-linear-gradient(135deg,#f0f1f3 0 3px,#e1e3e7 3px 6px);color:#3d434b;font-size:10.5px}
+.g.na sup{font-size:9px;margin-left:1px}
+.g.nd{background:none;color:#c3c6cc;font-weight:400}
+.key{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;color:var(--mut);font-size:11.5px;align-items:center}
+.key .g{width:22px;height:15px;font-size:10px}
+.al{margin:0;padding-left:16px;font-size:12.5px;color:#3a3f46}
+.al li{margin:3px 0}
+.all .r{display:grid;grid-template-columns:110px minmax(0,1fr) 34px;gap:8px;align-items:center;font-size:12.5px;height:21px}
+.all .r .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut)}
+.all .r.t .l{color:var(--ink);font-weight:500}
+.all .b{height:4px;background:#eef0f3;border-radius:2px;overflow:hidden}
+.all .b i{display:block;height:100%;background:#b8c7ee}
+.all .r.t .b i{background:var(--acc)}
+.all .r span:last-child{text-align:right}
+.sg{width:100%;border-collapse:collapse;font-size:12.5px}
+.sg td{padding:3px 2px;border-bottom:1px solid #f3f4f6;vertical-align:top}
+.sg td:first-child{color:var(--faint);width:30px}
+.sg td:last-child{text-align:right;width:30px}
+.empty{color:var(--mut)}
+.lim{color:var(--mut);font-size:11.5px;margin-top:18px}
+.lim ul{margin:4px 0 0;padding-left:15px}
+
+/* ---------- barra d'estat ---------- */
+.status{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:0 12px;border-top:1px solid var(--line);color:var(--mut);font-size:11.5px;background:var(--bg)}
+.status button{display:flex;align-items:center;gap:6px;color:var(--mut)}
+.status button:hover{color:var(--ink)}
+.dot{width:6px;height:6px;border-radius:50%;background:#b9bdc4}
+.dot.ok{background:#3fae6a} .dot.run{background:var(--acc);animation:pl 1s infinite} .dot.err{background:var(--bad)}
+.pb{width:70px;height:3px;background:#eceef1;border-radius:2px;overflow:hidden}
+.pb i{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}
+.synth{color:var(--warn)}
+.pop{position:fixed;z-index:35;background:#fff;border:1px solid var(--line2);border-radius:10px;padding:12px 14px;box-shadow:0 12px 32px rgba(0,0,0,.16);width:360px;max-height:60vh;overflow:auto;font-size:12.5px}
+.pop h4{margin:10px 0 4px;font-size:11.5px;color:var(--mut);font-weight:500}
+.pop h4:first-child{margin-top:0}
+.srow{display:flex;gap:8px;align-items:center;padding:2px 0}
+.srow span:last-child{margin-left:auto;color:var(--mut);white-space:nowrap}
+#log{font:11px/1.5 ui-monospace,Consolas,monospace;color:var(--mut);white-space:pre-wrap;margin:4px 0 0}
+
+/* tooltip, diàlegs, informe */
+#tip{position:fixed;z-index:60;max-width:400px;background:#1f2328;color:#eef0f2;border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.45;pointer-events:none;display:none;white-space:pre-line}
+#tip q{display:block;color:#c5cad1;font-style:italic;margin-top:5px;quotes:none}
+.modal{position:fixed;inset:0;background:rgba(20,22,26,.35);display:none;align-items:center;justify-content:center;z-index:40}
+.modal.on{display:flex}
+.box{background:#fff;border-radius:12px;width:min(520px,94vw);max-height:88vh;overflow:auto;padding:18px 22px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.box h3{margin:0 0 10px;font-size:15px;font-weight:600;display:flex;align-items:center}
+kbd{font:11.5px ui-monospace,Consolas,monospace;border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:#fafbfc}
+#prev{position:fixed;inset:0;z-index:45;background:rgba(20,22,26,.4);display:none;overflow:auto;padding:20px}
+#prev.on{display:block}
+#prev .pbar{position:sticky;top:0;display:flex;gap:8px;justify-content:flex-end;max-width:820px;margin:0 auto 10px}
+#informe{background:#fff;color:#111;max-width:820px;margin:0 auto;padding:30px 36px;border-radius:6px;font:13px/1.45 var(--sans);box-shadow:0 10px 40px rgba(0,0,0,.2)}
+#informe h1{font-family:var(--disp);color:var(--acc);font-size:22px;letter-spacing:1px;text-transform:uppercase;margin:0}
+#informe h2{font-size:12.5px;font-weight:600;border-bottom:1px solid #ddd;padding-bottom:3px;margin:16px 0 6px}
+#informe .hd{display:flex;justify-content:space-between;gap:20px;border-bottom:1.5px solid #111;padding-bottom:8px}
+#informe .two{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+#informe table{border-collapse:collapse;width:100%}
+#informe td{border-bottom:1px solid #eee;padding:2px 4px;font-size:12px}
+#informe .g{width:24px;height:15px;font-size:10px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#informe .bar{height:4px;background:#e8e8e8;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#informe .bar i{display:block;height:100%;background:var(--acc)}
+#informe img{max-width:100%;border-radius:4px}
+#informe .disc,#informe .sigbox{border:1px solid #ccc;border-radius:6px;padding:8px 10px;margin-top:12px;font-size:12px}
+#informe .sigbox{min-height:58px}
+@media print{
+  @page{size:A4;margin:14mm}
+  html,body{background:#fff!important;height:auto}
+  .app,.modal,#tip,#prev .pbar,#hover,.pop{display:none!important}
+  #prev{position:static;display:block!important;padding:0;background:#fff;overflow:visible}
+  #informe{max-width:none;padding:0;box-shadow:none}
+}
+@media (max-width:1250px){ .app{--sw:180px;--pw:280px} .app.noside{--sw:0px} .app.nopanel,.app.dxv{--pw:0px} .opc input{width:60px} }
+
+/* Prediagnòstic explicable */
+.cards{display:grid;gap:8px;margin:4px 0 14px}
+.card{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--line2);border-radius:8px;padding:10px 11px 9px;display:flex;flex-direction:column;gap:6px;background:#fff;min-width:0}
+.card:hover{border-color:#c9ccd3}
+.card.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.card:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.card .ch{display:flex;gap:7px;align-items:baseline;min-width:0}
+.card .rk{color:var(--faint);font-size:12px}
+.card .nm{font-weight:600;font-size:13px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.card .nm small{display:block;font-weight:400;color:var(--mut);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .cv{font-size:24px;font-weight:600;line-height:1}
+.card .cv .mod{display:inline;margin-left:6px}
+.card .cn{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--mut)}
+.card .cn .sg,.card .cn .sc{color:var(--faint)}
+.mk{font-weight:700;margin-right:3px}.mk.y{color:#2f8a50}.mk.h{color:#b9822a}.mk.x{color:#c0473a}
+.strip{display:flex;height:6px;border-radius:3px;overflow:hidden;background:#eef0f3}
+.strip.big{height:12px;margin:6px 0 4px}
+.strip i{display:block;height:100%}
+.skey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--mut);margin:2px 0 8px}
+.skey i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.why,.det,.mxw{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 14px}
+.why .wh,.dh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px}
+.why .wh .num,.dh .num{color:var(--mut)}
+.wc,.ecol{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin-top:8px}
+.wl{font-size:11.5px;color:var(--mut);border-bottom:1px solid var(--line);padding-bottom:3px;margin-bottom:2px;display:flex;justify-content:space-between}
+.wi,.ei{display:grid;align-items:center;gap:6px;font-size:12.5px;padding:3px 2px;border-bottom:1px solid #f3f4f6;cursor:help}
+.wi{grid-template-columns:minmax(0,1fr) auto auto 34px}
+.ei{grid-template-columns:14px minmax(0,1fr) auto auto 40px}
+.wi:hover,.ei:hover{background:var(--hov)}
+.wi .en,.ei .en{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wi .ex,.ei .ee{font-size:11.5px;color:var(--mut);white-space:nowrap}
+.wi .ex em{font-style:normal;color:var(--faint)}
+.pts{text-align:right;font-variant-numeric:tabular-nums;font-size:12px;font-weight:600;line-height:16px}
+.pts.y{color:#2f8a50}.pts.h{color:#b9822a}.pts.x{color:#c0473a}
+.gp{display:inline-flex;gap:2px}
+.gp .g{width:18px;height:16px;font-size:10.5px;border-radius:3px}
+.obs{font-size:12px;color:var(--ink);min-width:38px;display:inline-block;text-align:center}
+.fora{font-size:12px;color:var(--mut);margin:8px 0 0;line-height:1.6}
+.fora .k{color:var(--faint);margin-right:6px}
+.fora span[title]{cursor:help;text-decoration:underline dotted #c3c6cc}
+.chk{font-size:12px;color:var(--mut);display:flex;gap:5px;align-items:center;cursor:pointer}
+.mxt{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px;table-layout:fixed}
+.mxt th{font-weight:500;color:var(--mut);font-size:11.5px;text-align:left;padding:4px 5px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mxt th:first-child{width:34%}.mxt th:nth-child(2){width:54px}
+.mxt th[data-dz]{cursor:pointer}.mxt th.on{color:var(--acc)}
+.mxt td{padding:3px 5px;border-bottom:1px solid #fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mxt td.n{color:var(--ink)}
+.mxt td.a1{background:#dcefe2}.mxt td.a05{background:#fbecc8}.mxt td.a0{background:#f6d5cf}.mxt td.an{background:#f3f4f6;color:var(--faint)}
+.mxt td[data-tip]{cursor:help}
+.mxt tr:hover td.n{color:var(--acc)}
+.all .r[data-dz]{cursor:pointer;border-radius:4px}
+.all .r[data-dz]:hover{background:var(--hov)}
+.all .r.sel{box-shadow:inset 2px 0 0 var(--acc);background:var(--acc-bg)}
+.all .r.sel .l{color:var(--ink);font-weight:600}
+
+#docDx .docin{max-width:1180px}
+.vtag{margin-left:10px;font-size:11px;color:var(--faint);border:1px solid var(--line2);border-radius:4px;padding:0 5px}
+.dxl{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:18px;align-items:start;margin:6px 0 16px}
+.dxs{position:sticky;top:0;border:1px solid var(--line);border-radius:8px;padding:8px}
+.dxs .sh{font-size:11.5px;color:var(--mut);padding:2px 4px 6px}
+.alt{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:2px 6px;align-items:center;width:100%;padding:6px 6px 7px;border-radius:6px;font-size:12.5px}
+.alt:hover{background:var(--hov)}
+.alt.on{background:var(--acc-bg);box-shadow:inset 2px 0 0 var(--acc)}
+.alt.on .an{font-weight:600}
+.alt .rk{color:var(--faint);font-size:11.5px}
+.alt .an{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alt .sc{color:var(--faint);margin-left:2px}
+.alt .av{font-weight:600}
+.alt .strip{grid-column:2/4;height:4px}
+.alt:focus-visible{outline:2px solid var(--acc)}
+.dxm{min-width:0}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:8px}
+.rkp{font-size:11.5px;color:var(--acc);background:var(--acc-bg);border-radius:4px;padding:1px 6px}
+.hn{font-size:24px;font-weight:600;margin-top:6px;line-height:1.15}
+.hs{color:var(--mut);font-size:13px;margin-top:2px}
+.hr{text-align:right}
+.hv{font-size:48px;font-weight:600;line-height:1}
+.hv small{font-size:16px;color:var(--faint);font-weight:400;margin-left:2px}
+.hsub{font-size:12px;color:var(--mut);margin-top:4px}
+.hcount{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--mut);margin:2px 0 12px}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:#fbfbfc}
+.ct{font-size:13px;font-weight:600;margin-bottom:6px}
+.frm{display:flex;align-items:center;gap:10px;margin:4px 0 8px}
+.fq{display:flex;flex-direction:column;align-items:center;background:#fff;border:1px solid var(--line2);border-radius:6px;padding:4px 10px}
+.fq b{font-size:17px}.fq small{font-size:10.5px;color:var(--mut)}
+.fq.res{border-color:var(--acc)}.fq.res b{color:var(--acc)}
+.op{color:var(--faint);font-size:16px}
+.calc ol{margin:0;padding-left:18px;font-size:12.5px;color:#3d434b;line-height:1.55}
+.rgl{border-collapse:separate;border-spacing:2px;font-size:11.5px}
+.rgl th{font-weight:500;color:var(--mut);padding:0 4px;text-align:center}
+.rgl td{text-align:center;width:40px;height:22px;border-radius:3px}
+.rgl td:first-child{text-align:left;width:auto;padding-right:6px}
+.rgl td.a1{background:#dcefe2}.rgl td.a05{background:#fbecc8}.rgl td.a0{background:#f6d5cf}
+.rgl td .mk{margin:0}
+.st{font-size:11.5px;border-radius:3px;padding:0 5px;white-space:nowrap}
+.st.affected{background:#f6dcc8;color:#7a3b12}.st.spared{background:#e3efe6;color:#245c36}.st.variable{background:#f6ecd6;color:#6b5020}
+.xt{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
+.xt th{font-weight:500;color:var(--mut);font-size:11px;text-align:left;padding:4px 4px;border-bottom:1px solid var(--line)}
+.xt th:nth-child(1){width:22px}.xt th:nth-child(2){width:24%}.xt th:nth-child(3){width:76px}.xt th:nth-child(4){width:50px}.xt th:nth-child(6){width:34px}.xt th:nth-child(7){width:84px;text-align:right}.xt th:nth-child(8){width:19%}
+.xt td{padding:4px 4px;border-bottom:1px solid #f3f4f6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.xt tr.xr td:first-child{text-overflow:clip;padding:0 0 0 4px}
+.xt tr.xr{cursor:pointer}.xt tr.xr:hover td{background:var(--hov)}
+.xt tr.xr.ob td{background:var(--acc-bg)}
+.xt td.rg{color:#3d434b}
+.xt td.ef{text-align:right}.xt td.ef .pts+.pts{margin-left:6px}
+.xt td.fn{color:var(--mut);font-size:11.5px}
+.xt tr.gh td{background:#f6f7f9;font-weight:600;font-size:12px;padding:5px 4px;border-bottom:1px solid var(--line)}
+.xt tr.gh td span:not(.mk):not(.pts){font-weight:400;color:var(--mut);margin-left:4px}
+.xt tr.xq td{white-space:normal;background:#f9fafb;border-bottom:1px solid var(--line);padding:6px 4px 9px}
+.xt .qt{font-size:13px;color:var(--ink);font-family:Georgia,serif;line-height:1.45}
+.xt .qm{font-size:11.5px;color:var(--mut);margin:4px 0}
+.xt .ver{color:#2f8a50}
+.xt td.fora{white-space:normal;font-size:12px;color:var(--mut)}
+.why{margin-top:14px}
+.why ul{margin:4px 0 0;padding-left:16px;font-size:12.5px;line-height:1.6}
+.why li i{font-style:normal;color:var(--ink);background:#f3f4f6;border-radius:3px;padding:0 4px}
+.fonts{list-style:none;margin:0;padding:0;font-size:12.5px}
+.fonts li{padding:5px 0;border-bottom:1px solid #f3f4f6}
+.fonts li div{color:var(--mut);font-size:11.5px}
+@media (max-width:1100px){.dxl{grid-template-columns:1fr}.dxs{position:static}.calc{grid-template-columns:1fr}}
+
+.sgt{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
+.sgt th{font-weight:500;color:var(--mut);font-size:11px;text-align:left;padding:4px;border-bottom:1px solid var(--line)}
+.sgt th:nth-child(1){width:30px}.sgt th:nth-child(3),.sgt th:nth-child(4){width:70px;text-align:center}.sgt th:nth-child(5){width:78px;text-align:center}.sgt th:nth-child(6){width:19%}
+.sgt td{padding:6px 4px;border-bottom:1px solid #f3f4f6;vertical-align:top}
+.sgt td.c{text-align:center}.sgt td.rs .pts{margin-left:2px}
+.sgt td.sk{color:var(--faint);font-size:11.5px}
+.sgt .sn{font-weight:500}.sgt .sr2{color:var(--mut);font-size:11.5px;margin-top:1px}
+.sgt .sv{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:4px;font-size:11.5px;color:#3d434b}
+.sgt .sv .g{width:18px;height:15px;font-size:10px;border-radius:3px;margin-left:2px}
+.sgt tr.off td{opacity:.6}
+.sgt tr[data-ob]{cursor:pointer}.sgt tr[data-ob]:hover td{background:var(--hov)}.sgt tr.ob td{background:var(--acc-bg)}
+.sgt td.fn{color:var(--mut);font-size:11.5px}
+.sgt .nc{color:var(--faint);font-size:11.5px}
+.sgt tr.xq td{background:#f9fafb;padding:6px 4px 9px}
+.sgt .qt{font-size:13px;font-family:Georgia,serif;line-height:1.45}.sgt .qm{font-size:11.5px;color:var(--mut);margin-top:4px}.sgt .ver{color:#2f8a50}
+
+.mot{border:1px solid var(--line);border-radius:8px;padding:10px 12px 8px;margin:0 0 10px}
+.mot .mh{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;margin-bottom:4px}
+.mot ul{list-style:none;margin:0;padding:0}
+.mot li{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:6px;align-items:baseline;font-size:13.5px;padding:4px 2px;border-bottom:1px solid #f3f4f6;cursor:help}
+.mot li:hover{background:var(--hov)}
+.mot li>span:not(.pts){color:var(--ink)}
+.mot li.none{cursor:default;color:var(--mut);font-size:12.5px}
+.mot li:last-child{border-bottom:0}
+.mot .tg{font-size:10.5px;color:var(--mut);border:1px solid var(--line2);border-radius:3px;padding:0 4px;margin-left:4px}
+.mot .mn{font-size:11.5px;color:var(--mut);margin:6px 0 0}
+.ib.info{width:20px;height:20px;border-radius:50%;border:1px solid var(--line2);font:italic 600 12px Georgia,serif;color:var(--mut);background:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.ib.info[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+.calc[hidden]{display:none}
+.calc{margin-bottom:10px}
+.mdet{margin:6px 0 14px}
+.mdet>summary,.mxw>summary{cursor:pointer;font-size:12.5px;color:var(--acc);list-style:none;padding:6px 0}
+.mdet>summary::-webkit-details-marker,.mxw>summary::-webkit-details-marker{display:none}
+.mdet>summary::before,.mxw>summary>span::before{content:"▸ ";color:var(--faint)}
+.mdet[open]>summary::before,.mxw[open]>summary>span::before{content:"▾ "}
+.mxw>summary{color:var(--ink)}
+.mxw:not([open]) .chk{display:none}
+
+.dxhd{display:flex;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px;flex-wrap:wrap}
+.dxhd h1{font-size:18px;font-weight:600;margin:0;color:var(--ink);letter-spacing:0}
+.dxhd .pc{font-size:13px;color:var(--mut)}
+.dxhd .sub{font-size:12px;color:var(--mut)}
+.rsm{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:0 0 16px;background:#fbfbfc}
+.rsm .rh{font-size:12px;font-weight:600;margin-bottom:4px}.rsm .rh span{font-weight:400;color:var(--faint)}
+.rsm .rr{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;font-size:12.5px;padding:4px 0;border-top:1px solid #f0f1f3;align-items:baseline}
+.rsm .k{color:var(--mut)}
+.rsm .v{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.rsm .sep{color:var(--faint)}
+.rsm .rc{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line2);background:#fff;border-radius:4px;padding:1px 6px 1px 2px;font-size:12px;cursor:pointer;color:var(--ink)}
+.rsm .rc:hover{border-color:var(--acc)}
+.rsm .rc:not(:has(i)){padding-left:6px}
+.rsm .rc .g{width:16px;height:15px;font-size:10px;border-radius:3px;font-style:normal}
+.rsm .rc.na{background:repeating-linear-gradient(135deg,#fff 0 4px,#f1f2f4 4px 8px)}
+.rsm .nc{color:var(--faint)}
+
+.rsm .rh{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;font-weight:600;margin-bottom:6px}
+.rsm .lead{margin:0 0 12px;font-size:13.5px;line-height:1.6;color:#2b3036}
+.rsm .rgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.rsm .rcol{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.rsm .rcol header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:13px;font-weight:600}
+.rsm .rcol header b{min-width:38px;text-align:center;border-radius:4px;padding:2px 6px;font-size:12.5px;font-weight:600;color:#1f2328;font-variant-numeric:tabular-nums}
+.rsm .cp{padding:6px 0 4px;border-top:1px solid #f0f1f3}
+.rsm .cp h5{display:flex;align-items:center;justify-content:space-between;margin:0 0 4px;font-size:11px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+.rsm .st{font-size:10.5px;font-weight:500;text-transform:none;letter-spacing:0}
+.rsm .st.afectat{color:#b24a3c} .rsm .st.mixt{color:#8a5a00} .rsm .st.conservat{color:#2f7a48}
+.rsm .cp ul{list-style:none;margin:0;padding:0}
+.rsm .rm{display:flex;align-items:center;gap:8px;padding:2px 4px;margin:0 -4px;border-radius:4px;font-size:12.5px;line-height:20px;cursor:pointer;color:var(--ink)}
+.rsm .rm:hover{background:var(--hov)} .rsm .rm.ok span{color:var(--mut)}
+.rsm .rm .g{flex:none;width:18px;height:16px;border-radius:3px;font-size:10px;font-style:normal;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+.rsm .rm.na .g{width:auto;padding:0 3px;background:repeating-linear-gradient(135deg,#fff 0 3px,#eceef1 3px 6px);border:1px solid var(--line2);color:var(--mut);font-size:9px}
+.rsm .rfoot{margin-top:12px;border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.rsm .rfoot>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:baseline;font-size:12.5px}
+.rsm .rfoot .k{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+.rsm .rfoot .v{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:baseline}
+.rsm .rfoot .sgn{margin:0} .rsm .mt{color:var(--faint)} .rsm .rl{cursor:pointer;border-bottom:1px dotted #c3c6cc} .rsm .rl:hover{color:var(--acc)}
+.rsm .rh .rs{font-weight:400;color:var(--faint);font-size:11.5px}
+.rsm .rbody{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:16px}
+.rsm .rtx p{margin:0 0 7px;font-size:13.5px;line-height:1.75;color:#2b3036}
+.rsm .rtx p:last-child{margin-bottom:0}
+.rsm .rgn{display:inline-block;min-width:84px;font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+.rsm .rtx .rc{vertical-align:1px;margin:0 1px}
+.rsm .sgn{display:inline-block;border:1px solid #d9d3ea;background:#f6f3fc;color:#4b3a7a;border-radius:4px;padding:0 6px;font-size:12px;margin:0 2px 2px 0}
+.rsm .nc2{color:#8a5a00}
+.rsm .rbar{display:flex;flex-direction:column;gap:6px;border-left:1px solid var(--line);padding-left:12px}
+.rsm .rbar div{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--mut)}
+.rsm .rbar i{font-style:normal;display:block;border-radius:4px;padding:5px 0;text-align:center;font-weight:600;color:#1f2328;font-size:13px}
+
+.rsm .rtx .rc{border:0;background:none;padding:0;margin:0;gap:3px;border-radius:0;font-size:13.5px;border-bottom:1px dotted #c3c6cc}
+.rsm .rtx .rc:hover{color:var(--acc);border-bottom-color:var(--acc)}
+.rsm .rtx .rc .g{width:14px;height:14px;font-size:9.5px;border-radius:3px}
+
+.selb{border:1px solid var(--line2);border-radius:8px;padding:8px 10px;margin:0 0 12px;background:#fbfbfc}
+.selb.empty{font-size:11.5px;color:var(--faint);border-style:dashed;background:none}
+.selb .sh{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-bottom:6px}
+.selb .sh b{color:var(--ink)}
+.selb .sl{display:flex;flex-wrap:wrap;gap:4px}
+.selb .si{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line2);background:#fff;border-radius:4px;padding:1px 2px 1px 6px;font-size:12px}
+.selb .si[data-off]{opacity:.55}
+.selb .si i{width:9px;height:9px;border-radius:2px}
+.selb .si small{color:var(--mut)}
+.selb .si button{border:0;background:none;cursor:pointer;color:var(--faint);font-size:14px;line-height:1;padding:0 3px}
+.selb .si button:hover{color:#c0473a}
+
+.seg2{display:inline-flex;border:1px solid var(--line2);border-radius:6px;padding:2px;margin:0 0 8px;background:#f6f7f9}
+.seg2 button{border:0;background:none;font:inherit;font-size:11.5px;color:var(--mut);padding:3px 9px;border-radius:4px;cursor:pointer}
+.seg2 button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.cmp .cr{display:grid;grid-template-columns:minmax(0,1fr) 1fr 1fr;gap:8px;align-items:center;font-size:12.5px;padding:3px 0}
+.cmp .cr.hd{font-size:11px;color:var(--faint);padding:0}.cmp .cr.hd span{text-align:center}
+.cmp .cn small{display:block;color:var(--faint);font-size:10.5px}
+.cmp .cb{position:relative;height:18px;background:#eef0f3;border-radius:3px;overflow:hidden}
+.cmp .cb i{position:absolute;left:0;top:0;bottom:0}
+.cmp .cb b{position:relative;font-size:11px;font-weight:600;padding-left:5px;line-height:18px}
+.scrub{padding-right:64px}
+.desel{margin-left:8px;width:18px;height:18px;border:1px solid var(--line2);border-radius:4px;background:#fff;color:var(--mut);font-size:13px;line-height:14px;padding:0;cursor:pointer;vertical-align:1px}
+.desel:hover{color:var(--acc);border-color:var(--acc)}
+.seg2.sm{margin:0 0 0 auto;padding:1px;vertical-align:middle;text-transform:none;letter-spacing:0;font-weight:400}
+.seg2.sm button{font-size:11px;padding:2px 8px}
+.gt tr.m.sel td{background:var(--acc-bg)}
+.gt tr.m[data-idx]{cursor:pointer}
+.gt td.n .sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:0}
+details.sec>summary{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.cnt{margin-left:auto;min-width:20px;height:18px;padding:0 6px;border-radius:9px;background:#f0f2f5;color:var(--mut);font:500 11px/18px var(--sans,inherit);text-align:center;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
+.cnt+.desel{margin-left:2px} details.sec>summary:has(.cnt)::after{margin-left:8px}
+.seg2.sm button{white-space:nowrap}
+details.sec[data-sec="tall"]>summary{white-space:nowrap}
+.inf{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border:1px solid var(--line2);border-radius:50%;font:italic 600 9.5px Georgia,serif;color:var(--faint);margin-left:6px;cursor:help;text-transform:none;letter-spacing:0;vertical-align:1px;flex:none}
+.inf:hover,.inf:focus{color:var(--acc);border-color:var(--acc);outline:0}
+.cmp .cr{padding:2px 0}.cmp .cn{display:flex;align-items:center}
+.shd{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 10px 8px}
+.shd .brand{font-weight:600;font-size:13.5px;color:var(--ink)}
+.app:not(.noside) #bSide{display:none}
+.app:not(.nopanel) #bPanel{display:none}
+.pt{gap:8px} .pt span{margin-left:auto} .pt .pin{align-self:center;margin-right:-4px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-img" viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M8 2.5v11"/></symbol>
+  <symbol id="i-dx" viewBox="0 0 16 16"><path d="M3 3.5h10M3 8h7M3 12.5h4"/></symbol>
+  <symbol id="i-ev" viewBox="0 0 16 16"><path d="M2.5 13.5h11M4.5 11V8M8 11V4.5M11.5 11V6.5"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 16 16"><path d="M4 1.8h5.5L12.5 5v9.2H4z"/><path d="M9.3 1.8V5h3.2"/></symbol>
+  <symbol id="i-adj" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11" /><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-side" viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M6 2.5v11"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M10 2.5v11"/></symbol>
+  <symbol id="i-cfg" viewBox="0 0 16 16"><path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6"/><circle cx="10" cy="4.5" r="1.5"/><circle cx="6" cy="11.5" r="1.5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></symbol>
+  <symbol id="i-ptr" viewBox="0 0 16 16"><path d="M4 2.5l8 6-3.6.6 2 4-1.6.8-2-4L4 12.5z"/></symbol>
+  <symbol id="i-move" viewBox="0 0 16 16"><path d="M8 1.8v12.4M1.8 8h12.4M8 1.8 6.2 3.6M8 1.8l1.8 1.8M8 14.2l-1.8-1.8M8 14.2l1.8-1.8M1.8 8l1.8-1.8M1.8 8l1.8 1.8M14.2 8l-1.8-1.8M14.2 8l-1.8 1.8"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 16 16"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><path d="M2.5 13.5l11-11"/></symbol>
+  <symbol id="i-rule" viewBox="0 0 16 16"><path d="M2.5 11 11 2.5l2.5 2.5L5 13.5z"/><path d="M5 8.5l1.3 1.3M7 6.5l1.3 1.3M9 4.5l1.3 1.3"/></symbol>
+  <symbol id="i-send" viewBox="0 0 16 16"><path d="M3 8.5c1.2 0 1.4-3 2.5-3s1.3 5 2.5 5 1.3-7 2.5-7S12 8.5 13 8.5"/></symbol>
+</svg>
+<div class="app" id="app">
+  <!-- Barra lateral: navegació + pacients i sèries (/api/estat) -->
+  <aside class="side" aria-label="Navegació">
+    <div class="shd"><span class="brand">MuscleDecode</span><button class="ib" id="bSideIn" title="Amagar la barra lateral (B)" aria-label="Amagar la barra lateral"><svg class="i"><use href="#i-side"/></svg></button></div>
+    <nav class="nav">
+      <a data-vw="img" aria-current="page"><svg class="i"><use href="#i-img"/></svg>Imatge</a>
+      <a data-vw="dx"><svg class="i"><use href="#i-dx"/></svg>Prediagnòstic</a>
+      <a id="navInf"><svg class="i"><use href="#i-doc"/></svg>Informe</a>
+    </nav>
+    <div class="lbl">Pacients <small id="nPac"></small></div>
+    <div id="llista"><div class="grp">Esperant el servidor…</div></div>
+  </aside>
+
+  <!-- Centre -->
+  <main class="center">
+    <div class="crumb">
+      <button class="ib" id="bSide" aria-pressed="true" title="Mostrar la barra lateral (B)"><svg class="i"><use href="#i-side"/></svg></button>
+      <span class="crumbtxt"><b id="crPac">MuscleDecode</b><span class="sep">›</span><span id="crVw">Imatge</span><span class="vtag" title="Versió del visor">v30</span></span>
+      <div class="tools" id="tools">
+        <span class="vsep"></span>
+        <button class="chip" data-pane="seg" aria-pressed="true" title="Mostrar o amagar la finestra">Segmentació</button>
+        <button class="chip" data-pane="ff" aria-pressed="true" title="Mostrar o amagar la finestra">Greix</button>
+        <span class="vsep"></span>
+        <button class="chip ic" data-eina="sel" aria-pressed="true" aria-label="Seleccionar" title="Marcar o desmarcar músculs amb clic; se'n poden marcar diversos (V)"><svg class="i"><use href="#i-ptr"/></svg></button>
+        <button class="chip ic" data-eina="wl" aria-pressed="false" aria-label="Contrast" title="Contrast (finestra/nivell): arrossega amb el botó esquerre (W)"><svg class="i"><use href="#i-adj"/></svg></button>
+        <button class="chip ic" data-eina="pan" aria-pressed="false" aria-label="Moure" title="Moure la imatge (M). També amb el botó del mig."><svg class="i"><use href="#i-move"/></svg></button>
+        <button class="chip ic" data-eina="regle" aria-pressed="false" aria-label="Regle" title="Regle en mil·límetres (R)"><svg class="i"><use href="#i-rule"/></svg></button>
+        <span class="vsep"></span>
+        <button class="chip ic" id="bNu" aria-pressed="false" aria-label="Sense capes" title="Sense capes: amagar segmentació, greix i contorns per veure només la ressonància (H)"><svg class="i"><use href="#i-eyeoff"/></svg></button>
+        <button class="chip" data-lay="C" aria-pressed="false" title="Contorns (C)">Contorns</button>
+        <button class="chip" data-lay="K" aria-pressed="false" title="Compartiments de la cuixa (K)">Compartiments</button>
+        <label class="opc" title="Opacitat de la finestra seleccionada ([ i ])">Opacitat <input type="range" id="opI" min="0" max="100"></label>
+      </div>
+      <span class="grow"></span>
+      <button class="ib" id="bPanel" aria-pressed="true" title="Mostrar el panell dret (I)"><svg class="i"><use href="#i-panel"/></svg></button>
+      <button class="ib" id="bHelp" title="Dreceres de teclat">?</button>
+    </div>
+
+    <!-- Vista Imatge: dues finestres sincronitzades (/img + /capa) -->
+    <section class="view" id="vwImg">
+      <div class="panes" id="panes" data-focus="seg">
+        <div class="pane on" data-p="seg">
+          <div class="ph"><span class="lbl" id="lSeg">Segmentació</span><span class="hint" id="hSeg">músculs i ossos</span></div>
+          <div class="vp"><div class="stack" hidden><canvas class="base"></canvas><canvas class="ov"></canvas><svg class="ms" aria-hidden="true"></svg>
+            <span class="ori oD">D</span><span class="ori oE">E</span><span class="ori oA">A</span><span class="ori oP">P</span></div>
+            <div class="corner cTL num"></div><div class="corner cTR num"></div><div class="corner cBL"></div>
+            <div class="navb" hidden><div class="sil" title="Cobertura de la ressonància (franja) i nivell del tall. Clic per saltar."></div><div class="loc" title="Localitzador coronal reconstruït de la pila. Clic per anar a un nivell."><canvas></canvas><i></i><span>coronal</span></div></div>
+            <div class="state"><h3>Connectant…</h3></div></div>
+        </div>
+        <div class="pane" data-p="ff">
+          <div class="ph"><span class="lbl">Greix</span><span class="hint">mapa de greix estimat</span></div>
+          <div class="vp"><div class="stack" hidden><canvas class="base"></canvas><canvas class="ov"></canvas><svg class="ms" aria-hidden="true"></svg>
+            <span class="ori oD">D</span><span class="ori oE">E</span><span class="ori oA">A</span><span class="ori oP">P</span></div>
+            <div class="corner cTL num"></div><div class="corner cTR num"></div><div class="corner cBL"></div>
+            <div class="navb" hidden><div class="sil" title="Cobertura de la ressonància (franja) i nivell del tall. Clic per saltar."></div><div class="loc" title="Localitzador coronal reconstruït de la pila. Clic per anar a un nivell."><canvas></canvas><i></i><span>coronal</span></div></div>
+            <div class="state"><h3>Connectant…</h3></div></div>
+        </div>
+      </div>
+      <div class="scrub"><span class="num" id="gTxt" style="min-width:58px">—</span><button class="chip" id="bSel" hidden title="Treure la selecció (Esc)"></button>
+        <div class="track"><input id="sl" type="range" min="0" max="0" value="0" aria-label="Tall"><div class="ticks" id="ticks"></div></div>
+        <span class="num" id="zTxt" style="min-width:84px;text-align:right"></span></div>
+    </section>
+
+    <!-- Vista Prediagnòstic + resum + xat (/api/pacient/<id>) -->
+    <section class="view" id="vwDx" hidden>
+      <div class="doc" id="docDx"><div class="docin">
+        <div class="dxhd"><h1>Prediagnòstic orientatiu</h1><span class="pc" id="dxPac"></span><span class="grow"></span><span class="sub">Compatibilitat 0–100 amb patrons publicats · no és probabilitat ni diagnòstic</span></div>
+        <div id="resum" class="rsm"><p class="empty">—</p></div>
+        <div id="top"><p class="empty">—</p></div>
+        <div class="lbl h3">Patró muscular</div>
+        <div id="patro" class="pic"><p class="empty">—</p></div>
+        <div class="lim">Limitacions<ul><li>Greix estimat per intensitat T1, no Dixon.</li><li>MuscleMap està entrenat en adults: els músculs molt infiltrats poden no segmentar-se (NA).</li><li>Un cas per malaltia a la cohort: el rànquing és orientatiu.</li><li>Signes S1–S3 experimentals.</li></ul></div>
+      </div></div>
+    </section>
+
+    <!-- Xat flotant (preguntarLLM: /api/m/llm o recuperació de cites) -->
+    <div class="fchat" id="fchat">
+      <div class="fbody" id="fbody" hidden>
+        <div class="fhd"><span class="lbl">Preguntes</span><span class="grow"></span><button class="ib" id="bChatMin" title="Minimitzar" aria-label="Minimitzar">–</button></div>
+        <div class="flog" id="flog"><div class="chat" id="chat" aria-live="polite"></div><div class="sugg" id="sugg"></div>
+          <p class="note" id="llmMode" style="text-align:center">Respostes per recuperació de cites de les fitxes (sense LLM).</p></div>
+      <form class="compose" id="askF" autocomplete="off">
+          <input id="askI" placeholder="Pregunta sobre el cas o la literatura" aria-label="Pregunta">
+          <button class="send" type="submit" aria-label="Enviar"><svg class="i" style="stroke:#fff"><use href="#i-send"/></svg></button>
+        </form>
+      </div>
+      <button class="fab" id="bChat" title="Preguntes sobre el cas o la literatura (/)" aria-label="Obrir les preguntes" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg></button>
+    </div>
+  </main>
+
+  <!-- Panell dret: canvia segons la finestra seleccionada -->
+  <aside class="panel" id="panel" aria-label="Informació"></aside>
+
+  <!-- Barra d'estat: /api/estat -->
+  <footer class="status">
+    <button id="bEstat"><span class="dot" id="stDot"></span><span id="progTxt">Connectant</span><span class="pb"><i id="progBar"></i></span></button>
+    <span id="stSer"></span>
+    <span class="grow"></span>
+    <span id="stModel"></span>
+  </footer>
+</div>
+
+<div class="pop" id="pGr" hidden style="width:250px"></div>
+<div class="pop" id="pEstat" hidden><div id="estatLl"></div><h4>Registre</h4><pre id="log"></pre></div>
+<div id="hover"></div>
+<div class="modal" id="mHelp" role="dialog" aria-modal="true" aria-labelledby="hpT">
+  <div class="box"><h3 id="hpT">Dreceres <span class="grow"></span><button class="btn" data-close>Tanca</button></h3>
+    <table class="tbl">
+      <tr><td><kbd>↑</kbd> <kbd>↓</kbd> · roda</td><td>Tall anterior / següent</td></tr>
+      <tr><td><kbd>RePàg</kbd> <kbd>AvPàg</kbd></td><td>10 talls</td></tr>
+      <tr><td><kbd>1</kbd> <kbd>2</kbd></td><td>Seleccionar Segmentació / Greix</td></tr>
+      <tr><td><kbd>B</kbd> · <kbd>I</kbd></td><td>Barra lateral · panell dret</td></tr>
+      <tr><td><kbd>V</kbd> <kbd>W</kbd> <kbd>M</kbd> <kbd>R</kbd></td><td>Eina: seleccionar · contrast · moure · regle</td></tr>
+      <tr><td>Botó dret · Ctrl+roda</td><td>Zoom (les dues finestres alhora)</td></tr>
+      <tr><td>Botó del mig · Maj+arrossegar</td><td>Moure</td></tr>
+      <tr><td>Clic · Ctrl+clic</td><td>Seleccionar un múscul · afegir-ne o treure'n</td></tr>
+      <tr><td><kbd>Esc</kbd> · clic al fons</td><td>Treure la selecció</td></tr>
+      <tr><td><kbd>0</kbd> · doble clic</td><td>Restablir zoom i posició</td></tr>
+      <tr><td><kbd>Supr</kbd></td><td>Esborrar les mesures del tall</td></tr>
+      <tr><td><kbd>A</kbd></td><td>Següent tall amb múscul no detectat</td></tr>
+      <tr><td><kbd>H</kbd></td><td>Sense capes: només la ressonància</td></tr><tr><td><kbd>C</kbd> <kbd>K</kbd></td><td>Contorns · Compartiments</td></tr>
+      <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>Opacitat</td></tr>
+      <tr><td><kbd>P</kbd></td><td>Pacient complet</td></tr>
+      <tr><td><kbd>/</kbd></td><td>Preguntar</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Tancar</td></tr>
+    </table>
+    <p class="note">D = dreta, E = esquerra del pacient. La dreta del pacient és a l'esquerra de la imatge.</p>
+  </div>
+</div>
+<div id="prev" role="dialog" aria-modal="true" aria-label="Informe"><div class="pbar"><button class="btn pri" id="bPrint">Imprimir</button><button class="btn" id="bPrevX">Tanca</button></div><div id="informe"></div></div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const COSTAT = {D:"dreta", E:"esquerra"};
+const REGIO = {pelvis:"Pelvis", thigh:"Cuixa", leg:"Cama", cuixa:"Cuixa", cama:"Cama", altra:"—"};
+const ST_CA = {affected:"afectat", spared:"conservat", variable:"variable"};
+const EXPERIMENTALS = new Set(["S1","S2","S3"]);
+const OSSOS_NOM = {femur:"Fèmur", tibia:"Tíbia", fibula:"Peroné", ilium:"Ili", sacrum:"Sacre"};
+const fmt = (x,d=1) => x==null||x===""||isNaN(x) ? "—" : Number(x).toLocaleString("ca-ES",{minimumFractionDigits:d,maximumFractionDigits:d});
+
+const S = { estat:null, series:[], pac:null, mode:null, serieSel:null, infos:{}, pila:[], g:0, anat:[], dades:null, totes:null,
+  vw:"img", focus:"seg", show:{seg:true,ff:true}, sel:new Set(), avisTots:false, wl:{w:256,l:128}, vista:{z:1,x:0,y:0}, eina:"sel", mides:{}, cor:{}, signats:{}, impr:{}, dades0:null, model:{}, patro:null, hid:new Set(), closed:new Set(), plegats:new Set(), lay:{C:false,K:false}, op:{seg:.5, ff:.75}, br:100, ct:100, hl:null, signat:null, estatT:null };
+let F = null;   // fitxes de literatura: /api/m/fitxes/ (una sola font, la del comparador)
+
+/* Paleta FIXA per múscul */
+const PALETA = {
+  gluteus_maximus:"#e07b39", gluteus_medius:"#f2a65a", gluteus_minimus:"#c9652b", tensor_fasciae_latae:"#e8c170", iliacus:"#d4a5e8",
+  vastus_lateralis:"#3d8bd9", vastus_intermedius:"#69b3f2", vastus_medialis:"#2f6db5", rectus_femoris:"#9fd3ff", sartorius:"#f06bb0",
+  gracilis:"#7fe0c4", adductor_magnus:"#3fae7a", adductor_longus:"#86c95b", adductor_brevis:"#b8e07a",
+  semimembranosus:"#9c7ae6", semitendinosus:"#c59cf5", biceps_femoris_long_head:"#7356c7", biceps_femoris_short_head:"#b18ae0",
+  tibialis_anterior:"#e85a5a", tibialis_posterior:"#ff9a8a", peroneus_longus:"#f5d04a", soleus:"#4fc3c9",
+  medial_gastrocnemius:"#2b9ea6", lateral_gastrocnemius:"#8be3e8", flexor_hallucis_longus:"#e3a3c7", extensor_digitorum_longus:"#ffb37a",
+  flexor_digitorum_longus:"#d38bb0", popliteus:"#a8b85a",
+};
+const RESTA = ["#7a8fb0","#8aa678","#b9a46a","#a47a7a","#8f7aa6","#6fa3a3","#a3916f","#7a9ea6"];
+const OS_COL = [190,196,204];
+const hex2rgb = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16));
+function idFitxa(base){ base=String(base||"").toLowerCase();
+  if(base.startsWith("extensor digitorum")) return "extensor_digitorum_longus";
+  return base.replace(/[^a-z]+/g,"_").replace(/^_+|_+$/g,""); }
+function colorBase(base){ const id=idFitxa(base); if(PALETA[id]) return hex2rgb(PALETA[id]);
+  let h=0; for(const c of id) h=(h*31+c.charCodeAt(0))>>>0; return hex2rgb(RESTA[h%RESTA.length]); }
+const colorsSerie = info => [[0,0,0]].concat(info.etiquetes.map(e => e.os ? OS_COL : colorBase(e.base)));
+const FF_STOPS = [[0,[31,59,115]],[.10,[38,104,150]],[.30,[47,150,131]],[.60,[230,200,74]],[.90,[226,108,70]],[1,[214,64,60]]];
+function ffColor(t){ for(let i=1;i<FF_STOPS.length;i++) if(t<=FF_STOPS[i][0]){ const [a,ca]=FF_STOPS[i-1],[b,cb]=FF_STOPS[i],u=(t-a)/(b-a);
+  return ca.map((v,k)=>Math.round(v+(cb[k]-v)*u)); } return FF_STOPS.at(-1)[1]; }
+const FF_LUT = Array.from({length:256},(_,b)=> b ? ffColor((b-1)/254) : [0,0,0]);
+const RAMP = `linear-gradient(90deg,${FF_STOPS.map(([t,c])=>`rgb(${c}) ${t*100}%`).join(",")})`;
+const grauDe = f => f<.10?0:f<.30?1:f<.60?2:f<.90?3:4;
+
+/* ======================================================================
+   Accés a dades (servidor local, 127.0.0.1)
+   ====================================================================== */
+class HttpErr extends Error{ constructor(st,u){ super(`HTTP ${st} · ${u}`); this.status=st; } }
+async function getJSON(u){ const r=await fetch(u,{cache:"no-store"}); if(!r.ok) throw new HttpErr(r.status,u); return r.json(); }
+async function postJSON(u,body){ const r=await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}); if(!r.ok) throw new HttpErr(r.status,u); return r.json(); }
+const API = {
+  estat:   () => getJSON("/api/estat"),                              // sèries, progrés, registre, model
+  serie:   k  => getJSON(`/api/serie/${k}`),                          // etiquetes, talls (regio, falten), alertes, escala
+  pacient: p  => getJSON(`/api/pacient/${encodeURIComponent(p)}`),   // taula, comparador, signes, top, gap, concloent
+  pila:    p  => getJSON(`/api/m/pila/${encodeURIComponent(p)}`),    // pacient complet
+  fitxes:  () => getJSON("/api/m/fitxes/"),                           // fitxes del comparador
+  corregeix: (p,c) => postJSON(`/api/pacient/${encodeURIComponent(p)}`, {correccions:c}),   // recalcula el servidor
+  informe: (p,c) => postJSON(`/api/m/informe/${encodeURIComponent(p)}`, {correccions:c}),   // text del bloc 5
+};
+const CAU=new Map(), CAU_MAX=500, PEND=new Map();
+const offC=document.createElement("canvas"), offX=offC.getContext("2d",{willReadFrequently:true});
+const loadImg = src => new Promise((ok,ko)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>ko(new Error("No s'ha pogut carregar "+src)); i.src=src; });
+async function tallPNG(k,z){   // /img (grisos) + /capa (R etiqueta, G aux, B greix)
+  const [im,cp]=await Promise.all([loadImg(`/img/${k}/${z}.png`), loadImg(`/capa/${k}/${z}.png`)]);
+  const w=cp.naturalWidth, h=cp.naturalHeight; offC.width=w; offC.height=h; offX.clearRect(0,0,w,h); offX.drawImage(cp,0,0);
+  return {gray:im, capa:offX.getImageData(0,0,w,h).data, w, h};
+}
+function tall(k,z){
+  const key=k+"/"+z;
+  if(CAU.has(key)){ const v=CAU.get(key); CAU.delete(key); CAU.set(key,v); return Promise.resolve(v); }
+  if(PEND.has(key)) return PEND.get(key);
+  const p=tallPNG(k,z).then(v=>{ CAU.set(key,v); PEND.delete(key);
+    while(CAU.size>CAU_MAX) CAU.delete(CAU.keys().next().value); return v; }, e=>{ PEND.delete(key); throw e; });
+  PEND.set(key,p); return p;
+}
+let prefT=null;
+function precarrega(){ clearTimeout(prefT); prefT=setTimeout(async()=>{ const g0=S.g;
+  for(let d=1; d<=8; d++) for(const g of [g0+d,g0-d]){ if(S.g!==g0) return; const e=S.pila[g]; if(e) try{ await tall(e.k,e.z); }catch(_){} } },60); }
+
+/* ======================================================================
+   Estat (/api/estat): barra lateral i barra d'estat
+   ====================================================================== */
+async function poll(){
+  let e;
+  try{ e = await API.estat(); }
+  catch(err){ pintaEstat(null); if(!S.pac) estatVp("error"); setTimeout(poll,3000); return; }
+  S.estat=e; S.series=e.series||[];
+  pintaEstat(e); pintaLlista(); pintaTabs();
+  if(!S.pac){ const f=S.series.find(s=>s.estat==="fet"); if(f) obrePacient(f.pacient); else estatVp("processant"); }
+  else { const sig=fetesDe(S.pac).join(); if(S.fetesSig!==undefined && sig!==S.fetesSig){ S.fetesSig=sig; refresca(); } }
+  setTimeout(poll, e.acabat?10000:2000);
+}
+const fetesDe = p => S.series.filter(s=>s.pacient===p && s.estat==="fet").map(s=>s.key);
+const pacients = () => [...new Set(S.series.map(s=>s.pacient))];
+function pintaEstat(e){
+  const dot=$("stDot"), t=$("progTxt"), pb=$("progBar"); dot.className="dot"; pb.parentElement.hidden=true;
+  if(!e){ dot.classList.add("err"); t.textContent="Sense servidor local"; return; }
+  const act=e.series.filter(s=>s.estat!=="exclosa"), fet=act.filter(s=>s.estat==="fet").length, er=act.filter(s=>s.estat==="error").length;
+  if(e.actual){ const a=e.actual; dot.classList.add("run"); t.textContent=`Processant ${a.i} de ${a.n} · ${a.pct||0} %`; pb.parentElement.hidden=false;
+    pb.style.width=(((a.i-1)+(a.pct||0)/100)/Math.max(a.n,1)*100).toFixed(1)+"%"; }
+  else if(e.acabat){ dot.classList.add(er?"err":"ok"); t.textContent="Servidor local"; }
+  else t.textContent="En cua";
+  $("stSer").textContent=`${fet} de ${act.length} sèries processades`+(er?` · ${er} amb error`:"");
+  $("stModel").textContent=e.model||"";
+  const st={fet:"Processada",processant:"Processant",pendent:"En cua",error:"Error",exclosa:"Exclosa"};
+  let h=""; for(const p of pacients()){ h+=`<h4>${esc(p)}</h4>`;
+    for(const s of S.series.filter(x=>x.pacient===p)) h+=`<div class="srow" title="${esc(s.estat==="error"?s.error||"":s.motiu||"")}"><span class="dot ${s.estat==="fet"?"ok":s.estat==="processant"?"run":s.estat==="error"?"err":""}"></span><span>${esc(s.nom)}</span><span>${esc(s.estat==="exclosa"?(s.motiu||"Exclosa"):st[s.estat]||s.estat)}</span></div>`; }
+  $("estatLl").innerHTML=h; $("log").textContent=(e.registre||[]).join("\n");
+}
+function pintaLlista(){
+  const box=$("llista"), ps=pacients(); $("nPac").textContent=ps.length||"";
+  const sig=JSON.stringify(S.series.map(s=>[s.key,s.estat]))+S.pac+S.mode+S.serieSel+[...S.plegats]+JSON.stringify([S.cor,Object.keys(S.signats)]); if(box.dataset.sig===sig) return; box.dataset.sig=sig;
+  if(!ps.length){ box.innerHTML=`<div class="grp">Cap sèrie trobada.</div>`; return; }
+  box.innerHTML=ps.map(p=>{ const ss=S.series.filter(s=>s.pacient===p), nf=ss.filter(s=>s.estat==="fet").length, ob=!S.plegats.has(p);
+    return `<button class="ptr" data-pac="${esc(p)}" aria-current="${S.pac===p&&S.mode==="pacient"}" aria-expanded="${ob}" ${nf?"":"disabled"} title="Pacient complet: totes les sèries apilades"><svg class="i chev"><use href="#i-chev"/></svg><span class="n">${esc(p)}</span>${estatRev(p,nf,ss.length)}</button>`+
+      (ob?`<div class="tree">`+ss.map(s=>`<button class="it${s.estat==="processant"?" proc":s.estat==="error"?" err":""}" data-k="${s.key}" aria-current="${S.mode==="serie"&&S.serieSel===s.key}" ${s.estat==="fet"?"":"disabled"} title="${esc(s.estat==="exclosa"?s.motiu:s.desc||"")}"><span class="st"></span><span class="n">${esc(s.nom)}</span><span class="m">${s.estat==="fet"?s.n:s.estat==="exclosa"?"exclosa":s.estat==="error"?"error":"…"}</span></button>`).join("")+`</div>`:""); }).join("");
+  box.querySelectorAll("[data-pac]").forEach(b=>b.onclick=e=>{ const p=b.dataset.pac;
+    if(e.target.closest(".chev")||S.pac===p&&S.mode==="pacient"){ S.plegats.has(p)?S.plegats.delete(p):S.plegats.add(p); box.dataset.sig=""; pintaLlista(); return; }
+    S.plegats.delete(p); obrePacient(p); vista("img"); });
+  box.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{ obreSerie(b.dataset.k); vista("img"); });
+}
+function nCor(p){ return Object.values(S.cor[p]||{}).reduce((a,o)=>a+Object.keys(o).length,0); }
+function estatRev(p,nf,n){ if(S.signats[p]) return `<span class="stag ok" title="Validat per ${esc(S.signats[p].nom)}">validat</span>`;
+  const c=nCor(p); if(c) return `<span class="stag rev" title="Graus corregits pel metge, pendent de validar">${c} corr.</span>`;
+  return `<span class="m" title="Sèries processades">${nf}/${n}</span>`; }
+function pintaTabs(){   // engrunes: pacient › sèrie o vista
+  $("crVw").textContent=S.vw==="dx"?"Prediagnòstic":!S.pac?"Imatge":S.mode==="serie"?(S.series.find(s=>s.key===S.serieSel)?.nom||""):"Pacient complet";
+}
+
+/* ======================================================================
+   Obrir pacient complet (pila) o una sèrie
+   ====================================================================== */
+async function infoSerie(k){ if(S.infos[k]) return S.infos[k]; const i=await API.serie(k); i._col=colorsSerie(i); S.infos[k]=i; return i; }
+async function obrePacient(p){
+  const nou=S.pac!==p; S.pac=p; S.mode="pacient"; S.serieSel=null; S.fetesSig=fetesDe(p).join();
+  $("crPac").textContent=p; pintaLlista(); pintaTabs();
+  if(nou){ S.dades=null; S.dades0=null; S.totes=null; S.patro=null; $("chat").innerHTML=""; S.vista={z:1,x:0,y:0}; S.sel.clear(); syncSel(); carregaPacient(p); }
+  estatVp("carregant");
+  try{ const keys=fetesDe(p); await Promise.all(keys.map(infoSerie));
+    let pila=null; try{ pila=(await API.pila(p)).talls; }catch(_){}
+    if(!pila||!pila.length) pila=keys.flatMap(k=>S.infos[k].z_mm.map((zm,z)=>({k,z,z_mm:zm}))).sort((a,b)=>b.z_mm-a.z_mm);
+    preparaPila(pila);
+  }catch(err){ estatVp("error",err); }
+}
+async function obreSerie(k,zIni){
+  S.mode="serie"; S.serieSel=k; pintaLlista(); pintaTabs(); estatVp("carregant");
+  try{ const i=await infoSerie(k); const pila=i.z_mm.map((zm,z)=>({k,z,z_mm:zm})).sort((a,b)=>b.z_mm-a.z_mm);
+    const g=zIni!==undefined?pila.findIndex(e=>e.z===zIni):-1; preparaPila(pila,g>=0?g:undefined); }
+  catch(err){ estatVp("error",err); }
+}
+function preparaPila(pila,gIni){
+  S.pila=pila; calculaAnat(); $("sl").max=Math.max(0,pila.length-1);
+  if(gIni===undefined){ let b=0,bd=9; S.anat.forEach((a,g)=>{ const d=Math.abs(a-.42); if(d<bd){bd=d;b=g;} }); gIni=b; }
+  pintaTicks(); VPS.forEach(v=>v.stack.hidden=false); estatVp(null); iniciaLoc(); vesA(gIni);
+}
+async function refresca(){ const c=S.pila[S.g]; carregaPacient(S.pac);
+  if(S.mode==="pacient"){ await obrePacient(S.pac); if(c){ const g=S.pila.findIndex(e=>e.k===c.k&&e.z===c.z); if(g>=0) vesA(g); } } }
+async function anarA(k,z){
+  vista("img");
+  const g=S.pila.findIndex(e=>e.k===k&&e.z===z); if(g>=0) return vesA(g);
+  if(S.mode==="pacient"&&S.infos[k]){ const zm=S.infos[k].z_mm[z]; let b=-1,bd=1e9; S.pila.forEach((e,i)=>{ const d=Math.abs(e.z_mm-zm); if(d<bd){bd=d;b=i;} }); if(b>=0&&bd<6) return vesA(b); }
+  await obreSerie(k,z);
+}
+const SPAN={pelvis:[.02,.25],cuixa:[.28,.60],cama:[.68,.97]};
+function regioTall(e){ const r=S.infos[e.k]?.talls?.[e.z]?.regio||{}; return [r.D,r.E].find(x=>x&&x!=="altra")||"altra"; }
+function calculaAnat(){
+  const N=S.pila.length, reg=S.pila.map(regioTall), an=new Array(N).fill(null);
+  for(const R in SPAN){ const ix=reg.map((r,g)=>r===R?g:-1).filter(g=>g>=0); ix.forEach((g,j)=>{ const [a,b]=SPAN[R]; an[g]=ix.length>1?a+(b-a)*j/(ix.length-1):(a+b)/2; }); }
+  for(let g=0;g<N;g++) if(an[g]===null){ let p=g-1; while(p>=0&&an[p]===null) p--; let n=g+1; while(n<N&&an[n]===null) n++;
+    const pa=p>=0?an[p]:null, na=n<N?an[n]:null;
+    an[g]=pa!==null&&na!==null?pa+(na-pa)*(g-p)/(n-p):pa!==null?Math.min(1,pa+.01*(g-p)):na!==null?Math.max(0,na-.01*(n-g)):g/Math.max(N-1,1); }
+  S.anat=an;
+}
+
+/* ======================================================================
+   Dues finestres: Segmentació (màscara + ossos) i Greix (mapa de calor)
+   ====================================================================== */
+const VPS=[...document.querySelectorAll(".pane")].map(el=>{ const c=el.querySelectorAll("canvas");
+  return {id:el.dataset.p, el, vp:el.querySelector(".vp"), stack:el.querySelector(".stack"), base:c[0], ov:c[1], bx:c[0].getContext("2d"), ox:c[1].getContext("2d"), buf:null,
+    tl:el.querySelector(".cTL"), tr:el.querySelector(".cTR"), bl:el.querySelector(".cBL"), st:el.querySelector(".state")}; });
+let cur=null, pend=-1, stats=null;
+async function vesA(g){
+  if(!S.pila.length) return; S.g=Math.max(0,Math.min(S.pila.length-1,g)); const e=S.pila[S.g];
+  $("sl").value=S.g; $("gTxt").textContent=`${S.g+1} / ${S.pila.length}`; $("zTxt").textContent=`z ${fmt(S.infos[e.k]?.z_mm?.[e.z])} mm`;
+  pintaNivell(); precarrega(); pend=S.g;
+  let t; try{ t=await tall(e.k,e.z); }catch(err){ if(pend===S.g) estatVp("tall",err); return; }
+  if(pend!==S.g) return; estatVp(null); grisos(t); cur={...t,e,info:S.infos[e.k]}; stats=null; dibuixa(); pintaPanell();
+}
+function ajusta(v){
+  if(!cur) return; const W=v.vp.clientWidth-52, H=v.vp.clientHeight-48;
+  const sc=Math.min(W/cur.w,H/cur.h), w=Math.max(40,Math.floor(cur.w*sc)), h=Math.max(40,Math.floor(cur.h*sc));
+  v.stack.style.width=w+"px"; v.stack.style.height=h+"px"; for(const c of [v.base,v.ov]){ c.style.width=w+"px"; c.style.height=h+"px"; }
+  const o=q=>v.stack.querySelector(q).style; o(".oD").cssText=`left:-17px;top:${h/2-8}px`; o(".oE").cssText=`right:-17px;top:${h/2-8}px`;
+  o(".oA").cssText=`left:${w/2-4}px;top:-19px`; o(".oP").cssText=`left:${w/2-4}px;bottom:-19px`;
+  transforma(v);
+}
+function transforma(v){ const s=S.vista; v.stack.style.transform=`translate(${s.x*v.stack.offsetWidth}px,${s.y*v.stack.offsetHeight}px) scale(${s.z})`; }
+function aplicaVista(){ VPS.forEach(transforma); pintaMides(); pintaCantons(); }
+function restableixVista(){ S.vista={z:1,x:0,y:0}; aplicaVista(); }
+{ const ro=new ResizeObserver(()=>{ VPS.forEach(ajusta); pintaCantons(); pintaMides(); posaLoc(); }); VPS.forEach(v=>ro.observe(v.vp)); }
+/* Finestra/nivell real sobre els grisos de /img (8 bits) */
+function grisos(t){ if(t.gd) return t.gd; offC.width=t.w; offC.height=t.h; offX.clearRect(0,0,t.w,t.h); offX.drawImage(t.gray,0,0,t.w,t.h); return t.gd=offX.getImageData(0,0,t.w,t.h).data; }
+let baseImg=null;
+function pintaBaseImg(){ const {w,h}=cur, g=cur.gd; if(!baseImg||baseImg.width!==w||baseImg.height!==h) baseImg=new ImageData(w,h);
+  const d=baseImg.data, lo=S.wl.l-S.wl.w/2, k=255/S.wl.w, lut=new Uint8ClampedArray(256); for(let i=0;i<256;i++) lut[i]=Math.round((i-lo)*k);
+  for(let i=0;i<g.length;i+=4){ const v=lut[g[i]]; d[i]=d[i+1]=d[i+2]=v; d[i+3]=255; } }
+function dibuixaBase(){ if(!cur) return; pintaBaseImg(); VPS.forEach(v=>{ if(v.base.width===cur.w) v.bx.putImageData(baseImg,0,0); }); pintaCantons(); syncWL(); }
+let rafB=0; const rafBase=()=>{ if(!rafB) rafB=requestAnimationFrame(()=>{ rafB=0; dibuixaBase(); }); };
+function wlAuto(){ if(!cur) return; const g=cur.gd, hst=new Uint32Array(256); let n=0; for(let i=0;i<g.length;i+=4) if(g[i]>4){ hst[g[i]]++; n++; }
+  let a=0,b=255,s=0; for(let i=0;i<256;i++){ s+=hst[i]; if(s>=n*.01){ a=i; break; } } s=0; for(let i=255;i>=0;i--){ s+=hst[i]; if(s>=n*.01){ b=i; break; } }
+  S.wl={w:Math.max(8,b-a), l:Math.round((a+b)/2)}; dibuixaBase(); }
+function syncWL(){ if(!$("wlW")) return; $("wlW").value=S.wl.w; $("wlL").value=S.wl.l; $("wlWV").textContent=S.wl.w; $("wlLV").textContent=S.wl.l; }
+function dibuixa(){ if(!cur) return; pintaBaseImg(); VPS.forEach(dibuixaVp); pintaCantons(); pintaMides(); }
+function dibuixaVp(v){
+  const {w,h,capa,info}=cur;
+  if(v.base.width!==w||v.base.height!==h){ v.base.width=v.ov.width=w; v.base.height=v.ov.height=h; v.buf=null; }
+  ajusta(v);
+  v.bx.putImageData(baseImg,0,0);
+  if(S.nu){ v.ox.clearRect(0,0,v.ov.width,v.ov.height); return; }
+  if(!v.buf) v.buf=v.ox.createImageData(w,h); const d=v.buf.data; d.fill(0);
+  const seg=v.id==="seg", col=info._col, a=Math.round(S.op[v.id]*255), aDim=Math.round(S.op[v.id]*255*.15), hl=(()=>{ const a=selIdx(); if(!S.hl) return a; if(!a) return S.hl; return new Set([...a,...S.hl]); })(), W4=w*4, L=S.lay;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const p=(y*w+x)*4, l=capa[p], aux=capa[p+1], f=capa[p+2];
+    if(seg){ if(l){ const c=col[l]||[200,200,200]; d[p]=c[0];d[p+1]=c[1];d[p+2]=c[2]; d[p+3]=hl&&!hl.has(l)?aDim:(hl?Math.min(255,a+80):a); } }
+    else if(f){ const c=FF_LUT[f]; d[p]=c[0];d[p+1]=c[1];d[p+2]=c[2]; d[p+3]=hl&&!hl.has(l)?aDim:a; }
+    if(L.K && (aux&3) && x>0&&y>0&&x<w-1&&y<h-1){ const s=aux&3;
+      if((capa[p-3]&3)!==s||(capa[p+5]&3)!==s||(capa[p-W4+1]&3)!==s||(capa[p+W4+1]&3)!==s){ d[p]=235;d[p+1]=238;d[p+2]=242;d[p+3]=190; } }
+    if(l && (L.C||hl) && (!hl||hl.has(l)) && (x===0||y===0||x===w-1||y===h-1||capa[p-4]!==l||capa[p+4]!==l||capa[p-W4]!==l||capa[p+W4]!==l)){
+      const c=hl?[255,255,255]:seg?(col[l]||[255,255,255]):[235,238,242]; d[p]=c[0];d[p+1]=c[1];d[p+2]=c[2];d[p+3]=seg||hl?255:150; }
+  }
+  v.ox.putImageData(v.buf,0,0);
+}
+function pintaCantons(){
+  const e=S.pila[S.g], i=e&&S.infos[e.k]; if(!i) return; const t=i.talls[e.z]||{}, r=t.regio||{};
+  for(const v of VPS){
+    v.tl.innerHTML=v.id==="seg"?`<b>${esc(i.pacient)}</b><br>${esc(i.nom)}`:"";
+    v.tr.innerHTML=`Tall <b>${S.g+1}</b> / ${S.pila.length}<br>D ${esc((REGIO[r.D]||"—").toLowerCase())} · E ${esc((REGIO[r.E]||"—").toLowerCase())}`;
+    const fd=t.falten||[], nD=fd.filter(f=>f.costat==="D").length, nE=fd.length-nD;
+    v.bl.innerHTML=(v.id==="seg"&&fd.length?`<div class="w" data-tip="${esc("Esperats en aquest nivell i no detectats per MuscleMap (no avaluables):\n"+fd.map(f=>f.nom+" "+f.costat).join(", "))}">${fd.length} no detectats · D ${nD} · E ${nE}</div>`:"")+
+      `<div class="num">F ${S.wl.w} · N ${S.wl.l}${S.vista.z!==1?` · zoom ×${fmt(S.vista.z)}`:""}</div>`+escala(v,i);
+  }
+}
+function escala(v,i){ const dpp=v.stack.offsetWidth/cur.w*S.vista.z; if(!dpp||!i.pixel_mm) return ""; const mmpx=i.pixel_mm/dpp;
+  const L=[5,10,20,50,100,200].find(l=>l/mmpx>=45)||200, px=Math.round(L/mmpx); return `<div class="scale"><i style="width:${px}px"></i><span class="num">${L>=10?L/10+" cm":L+" mm"}</span></div>`; }
+/* Mesures amb regle (en memòria, per tall; no es desen) */
+const keyTall=()=>{ const e=S.pila[S.g]; return e?e.k+"/"+e.z:""; };
+function pintaMides(){ if(!cur) return; const ms=S.mides[keyTall()]||[], pm=cur.info.pixel_mm||1;
+  for(const v of VPS){ const svg=v.stack.querySelector(".ms"), k=cur.w/Math.max(1,v.stack.offsetWidth)/S.vista.z;
+    svg.setAttribute("viewBox",`0 0 ${cur.w} ${cur.h}`);
+    svg.innerHTML=ms.map(m=>{ const mm=Math.hypot(m.x2-m.x1,m.y2-m.y1)*pm, tx=(m.x1+m.x2)/2+6*k, ty=(m.y1+m.y2)/2-6*k;
+      return `<line x1="${m.x1}" y1="${m.y1}" x2="${m.x2}" y2="${m.y2}" stroke="#ffd54a" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`+
+        [[m.x1,m.y1],[m.x2,m.y2]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${2.5*k}" fill="#ffd54a"/>`).join("")+
+        `<text x="${tx}" y="${ty}" font-size="${12*k}" fill="#ffd54a" stroke="#000" stroke-width="${3*k}" paint-order="stroke" font-family="system-ui,sans-serif">${fmt(mm)} mm</text>`; }).join(""); } }
+function esborraMides(){ delete S.mides[keyTall()]; pintaMides(); }
+function pintaTicks(){
+  const N=S.pila.length; if(N<2){ $("ticks").innerHTML=""; return; } const pos=g=>`calc(${g/(N-1)*100}% - 1px)`; let h="";
+  S.pila.forEach((e,g)=>{ if(g&&e.k!==S.pila[g-1].k) h+=`<i class="s" style="left:${pos(g)}" title="Canvi de sèrie"></i>`; if(S.infos[e.k]?.talls?.[e.z]?.falten?.length) h+=`<i style="left:${pos(g)}"></i>`; });
+  $("ticks").innerHTML=h;
+}
+/* Localitzador coronal: es reconstrueix de la pila a mesura que es carreguen els talls */
+const LOC={id:0, W:96};
+const LOCS=()=>VPS.map(v=>v.vp.querySelector(".loc")), NAVS=()=>VPS.map(v=>v.vp.querySelector(".navb")), SILS=()=>VPS.map(v=>v.vp.querySelector(".sil"));
+/* Ninot: cos sencer amb la franja que cobreix la ressonància (a partir de les regions de cada tall) */
+const ySil=a=>96+a*96, aSil=y=>(y-96)/96;
+/* Silueta anatòmica frontal (proporcions de 8 caps) generada amb corbes suaus */
+const SILP=(()=>{
+  const cr=(pts,closed)=>{ const P=pts, n=P.length, g=i=>P[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))]; let d=`M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;
+    for(let i=0;i<(closed?n:n-1);i++){ const p0=g(i-1),p1=g(i),p2=g(i+1),p3=g(i+2);
+      d+=`C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)} ${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)} ${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`; }
+    return d+(closed?"Z":""); };
+  const C=32, R=[[4.6,31],[4.9,36],[10,38.5],[15.4,40],[17.4,43],[17,49],[16,60],[15.6,72],[16,84],[16.6,94],[17,104],[16.8,111],[16,122],[14.8,135],[13.3,148],[12.8,155],[12.8,162],[12,172],[9.6,184],[8.3,190],[8.7,194],[10.6,197],[10,199.3],[5,199.6],[3.6,197.5],[3.8,190],[3.4,180],[3,168],[3.2,160],[3,155],[2.8,148],[2.2,134],[1.4,122],[0.8,117.5]];
+  const body=[...R.map(([x,y])=>[C+x,y]), [C,115.5], ...R.slice().reverse().map(([x,y])=>[C-x,y])];
+  const A=[[17.8,40.5],[21,45],[22,55],[22.3,66],[22.8,78],[23.3,90],[23.5,102],[23.2,110],[23.8,116],[22.6,121.5],[20.6,121],[20,115],[19.8,109],[19.2,100],[18.6,90],[18.2,80],[18.4,68],[18,56],[17,46]];
+  return {body:cr(body,true), armD:cr(A.map(([x,y])=>[C+x,y]),true), armE:cr(A.map(([x,y])=>[C-x,y]),true)}; })();
+function pintaSil(){ if(!S.anat.length) return; const a0=Math.min(...S.anat), a1=Math.max(...S.anat), y0=ySil(a0)-1.5, y1=ySil(a1)+1.5, id="silc"+Math.random().toString(36).slice(2,7);
+  const fig=`<ellipse cx="32" cy="17" rx="10.6" ry="15.6"/><path d="${SILP.body}"/><path d="${SILP.armD}"/><path d="${SILP.armE}"/>`;
+  const svg=`<svg viewBox="0 0 64 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><clipPath id="${id}">${fig}</clipPath></defs>
+    <g fill="#2a2f36" stroke="#5d6570" stroke-width=".7">${fig}</g>
+    <rect x="0" y="${y0}" width="64" height="${Math.max(2,y1-y0)}" fill="#8ab4f8" fill-opacity=".55" clip-path="url(#${id})"/>
+    <g stroke="#8ab4f8" stroke-width=".6" stroke-dasharray="2 1.5" opacity=".8"><line x1="2" x2="62" y1="${y0}" y2="${y0}"/><line x1="2" x2="62" y1="${y1}" y2="${y1}"/></g>
+    <line class="nl" x1="0" x2="64" stroke="#fff" stroke-width="1.4"/></svg>`;
+  SILS().forEach(s=>s.innerHTML=svg); }
+function iniciaLoc(){ const N=S.pila.length;
+  LOCS().forEach(el=>{ const c=el.querySelector("canvas"); c.width=LOC.W; c.height=Math.max(1,N); const x=c.getContext("2d"); x.fillStyle="#000"; x.fillRect(0,0,LOC.W,N); });
+  NAVS().forEach(n=>n.hidden=!N); REPR={}; pintaSil();
+  const id=++LOC.id; posaLoc(); (async()=>{ for(let g=0; g<S.pila.length; g++){ if(LOC.id!==id) return; const e=S.pila[g];
+    try{ const tt=await tall(e.k,e.z); filaLoc(g,tt); avaluaRepr(g,tt); }catch(_){} if(g%4===3) await new Promise(r=>setTimeout(r,0)); }
+    if(LOC.id===id) refrescaPic(); })(); }
+function filaLoc(g,t){ const gd=grisos(t), W=LOC.W, row=new ImageData(W,1), y0=Math.floor(t.h*.38), y1=Math.ceil(t.h*.62);
+  for(let X=0;X<W;X++){ const x=Math.min(t.w-1,Math.floor((X+.5)*t.w/W)); let s=0; for(let y=y0;y<y1;y++) s+=gd[(y*t.w+x)*4];
+    const v=Math.min(255,s/(y1-y0)*1.6); row.data[X*4]=row.data[X*4+1]=row.data[X*4+2]=v; row.data[X*4+3]=255; }
+  LOCS().forEach(el=>el.querySelector("canvas").getContext("2d").putImageData(row,0,g)); }
+function posaLoc(){ if(!S.pila.length) return; const e0=S.pila[0], e1=S.pila.at(-1), i=S.infos[e0.k]; if(!i) return;
+  const hmm=Math.abs((i.z_mm[e0.z])-(S.infos[e1.k]?.z_mm?.[e1.z]??0))+(i.gruix_mm||5), wmm=(i.forma?.[2]||256)*(i.pixel_mm||1);
+  LOCS().forEach(el=>{ const host=el.parentElement.parentElement; let w=84, h=w*hmm/wmm; const hm=host.clientHeight*.5; if(h>hm){ h=hm; w=h*wmm/hmm; }
+    el.style.width=Math.round(w)+"px"; el.style.height=Math.round(h)+"px"; const s=el.parentElement.querySelector(".sil"); s.style.height=Math.round(Math.max(h,90))+"px"; s.style.width=Math.round(Math.max(h,90)*.32)+"px"; }); pintaNivell(); }
+function pintaNivell(){ if(!S.pila.length) return; LOCS().forEach(el=>{ el.querySelector("i").style.top=((S.g+.5)/S.pila.length*el.clientHeight)+"px"; });
+  const y=ySil(S.anat[S.g]??0); SILS().forEach(s=>s.querySelectorAll(".nl").forEach(l=>{ l.setAttribute("y1",y); l.setAttribute("y2",y); })); }
+NAVS().forEach(n=>{ n.addEventListener("mousedown",ev=>ev.stopPropagation()); n.addEventListener("pointerdown",ev=>ev.stopPropagation()); n.addEventListener("wheel",ev=>ev.stopPropagation()); });
+SILS().forEach(s=>s.onclick=ev=>{ ev.stopPropagation(); const r=s.getBoundingClientRect(), a=aSil((ev.clientY-r.top)/r.height*200);
+  let b=0,bd=9; S.anat.forEach((v,g)=>{ const d=Math.abs(v-a); if(d<bd){bd=d;b=g;} }); vesA(b); });
+LOCS().forEach(el=>{
+  el.onclick=ev=>{ ev.stopPropagation(); const r=el.getBoundingClientRect(); vesA(Math.floor((ev.clientY-r.top)/r.height*S.pila.length)); }; });
+function estatVp(kind,err){
+  for(const v of VPS){ const s=v.st; if(!kind){ s.style.display="none"; continue; } s.style.display="flex";
+    if(v.id==="ff"&&kind!=="error"){ s.innerHTML=""; continue; }
+    if(kind==="processant"){ const a=S.estat?.actual; s.innerHTML=`<h3>Processant les sèries</h3><div>${a?`Sèrie ${a.i} de ${a.n} · ${a.pct||0} %. `:""}La imatge s'obrirà quan n'hi hagi una de processada.</div>`; }
+    else if(kind==="carregant") s.innerHTML=`<div>Carregant…</div>`;
+    else if(kind==="tall") s.innerHTML=`<h3>Aquest tall no té dades</h3><div>${esc(err?.message||"")}</div>`;
+    else s.innerHTML=v.id==="seg"?`<h3>Sense connexió amb el servidor local</h3><div>Engega <code>python -m muscledecode.ui &lt;casos&gt; --musclemap …</code><br>i obre <code>http://127.0.0.1:8765/</code></div>`:""; }
+}
+/* Selecció de músculs: clic = només aquest; Ctrl/Maj+clic = afegir o treure; clic al fons o Esc = cap */
+const clauE=e=>e.base+"|"+(e.costat||"");
+function selIdx(){ if(!S.sel.size||!cur) return null; const s=new Set(); cur.info.etiquetes.forEach((e,i)=>{ if(S.sel.has(clauE(e))) s.add(i+1); }); return s; }
+function selecciona(claus,multi){
+  if(!claus.length){ if(!multi) S.sel.clear(); }
+  else if(multi){ const tots=claus.every(k=>S.sel.has(k)); claus.forEach(k=>tots?S.sel.delete(k):S.sel.add(k)); }
+  else { const igual=S.sel.size===claus.length&&claus.every(k=>S.sel.has(k)); S.sel=new Set(igual?[]:claus); }
+  syncSel(); dibuixa(); pintaPanell(); }
+function blocSel(){ return "";
+  const col=cur?.info?._col||{}, idx=k=>cur?.info?.etiquetes?.findIndex(e=>clauE(e)===k)??-1;
+  const it=[...S.sel].map(k=>{ const [base,c]=k.split("|"), i=idx(k), rgb=i>=0?col[i+1]:null;
+    return `<span class="si" title="${i<0?"No és present en aquest tall":""}"${i<0?' data-off="1"':""}><i style="background:${rgb?`rgb(${rgb.join(",")})`:"#c3c6cc"}"></i>${esc(nomMusc(idFitxa(base)))}${c?` <small>${c}</small>`:""}<button data-desel="${esc(k)}" title="Desmarcar" aria-label="Desmarcar">×</button></span>`; }).join("");
+  return `<div class="selb"><div class="sh"><span>Marcats <b>${S.sel.size}</b></span><span class="lnk" id="selClr">Desmarcar tots</span></div><div class="sl">${it}</div></div>`; }
+function syncSel(){ const b=$("bSel"), n=S.sel.size; b.hidden=!n; if(!n) return;
+  const noms=[...S.sel].map(k=>{ const [base,c]=k.split("|"); return nomMusc(idFitxa(base))+(c?" "+c:""); });
+  b.textContent=(n===1?noms[0]:`${n} músculs seleccionats`)+"  ×"; b.title=noms.join(", ")+"\nClic o Esc: treure la selecció"; }
+/* Selecció de finestra: s'amplia i el panell dret canvia */
+function enfoca(id){ S.show[id]=true; S.focus=id; VPS.forEach(v=>v.el.classList.toggle("on",v.id===id)); disposa(); syncTools(); pintaPanell(); }
+function disposa(){ const a=S.show.seg, b=S.show.ff; VPS.forEach(v=>v.el.hidden=!S.show[v.id]); posaLoc();
+  $("panes").style.gridTemplateColumns=a&&b?(S.focus==="seg"?"1.75fr 1fr":"1fr 1.75fr"):"1fr";
+  document.querySelectorAll(".chip[data-pane]").forEach(c=>c.setAttribute("aria-pressed",!S.cru&&!!S.show[c.dataset.pane]));
+  $("lSeg").textContent=S.cru?"Ressonància":"Segmentació"; $("hSeg").textContent=S.cru?"imatge original, sense capes":"músculs i ossos"; }
+function mostraPane(id,on){
+  if(S.cru){ if(!on) return; S.cru=false; S.nu=false; S.show.seg=id==="seg"; S.show.ff=id==="ff"; enfoca(id); dibuixa(); return; }
+  S.show[id]=on;
+  if(!S.show.seg&&!S.show.ff){ S.cru=true; S.nu=true; S.show.seg=true; enfoca("seg"); dibuixa(); return; }
+  enfoca(S.show[S.focus]?S.focus:(S.show.seg?"seg":"ff")); }
+function syncTools(){ document.querySelectorAll(".chip[data-lay]").forEach(c=>{ c.setAttribute("aria-pressed",S.lay[c.dataset.lay]&&!S.nu); c.disabled=!!S.nu; }); $("bNu").setAttribute("aria-pressed",!!S.nu); if($("opI")) $("opI").disabled=!!S.nu;
+  document.querySelectorAll(".chip[data-eina]").forEach(c=>c.setAttribute("aria-pressed",S.eina===c.dataset.eina)); VPS.forEach(v=>v.vp.dataset.eina=S.eina); $("opI").value=Math.round(S.op[S.focus]*100); }
+VPS.forEach(v=>v.el.addEventListener("pointerdown",()=>{ v.rect0=v.ov.getBoundingClientRect(); if(S.focus!==v.id) enfoca(v.id); },true));
+VPS.forEach(v=>{
+  v.ov.addEventListener("mousemove",ev=>{
+    const hv=$("hover"); if(!cur) return; const r=v.ov.getBoundingClientRect();
+    const x=Math.floor((ev.clientX-r.left)/r.width*cur.w), y=Math.floor((ev.clientY-r.top)/r.height*cur.h);
+    if(x<0||y<0||x>=cur.w||y>=cur.h){ hv.style.display="none"; return; }
+    const p=(y*cur.w+x)*4, l=cur.capa[p], aux=cur.capa[p+1], f=cur.capa[p+2]; let t="";
+    if(l){ const e=cur.info.etiquetes[l-1]; t=`<span class="sw" style="background:rgb(${cur.info._col[l]})"></span>${esc(e.nom)}${e.costat?` <span class="m">${COSTAT[e.costat]}</span>`:""}`;
+      if(f){ const fr=(f-1)/254; t+=` <span class="m">· greix ~${Math.round(fr*100)} %</span>`; }
+      const c=S.dades?.taula?.find(r=>r.id===idFitxa(e.base))?.[e.costat]; if(c&&c.grau!==undefined) t+=` <span class="m">· grau del múscul ${c.grau}</span>`; }
+    const comp=["","anterior","medial","posterior"][aux&3]; if(S.lay.K&&comp) t+=(t?` <span class="m">·</span> `:"")+`<span class="m">compartiment ${comp}</span>`;
+    if(!t){ hv.style.display="none"; return; }
+    hv.innerHTML=t; hv.style.display="block"; hv.style.left=(ev.clientX+16)+"px"; hv.style.top=(ev.clientY+14)+"px";
+  });
+  v.ov.addEventListener("mouseleave",()=>$("hover").style.display="none");
+  v.ov.addEventListener("contextmenu",e=>e.preventDefault());
+  v.ov.addEventListener("dblclick",restableixVista);
+  v.ov.addEventListener("pointerdown",ev=>{
+    if(!cur) return; const mode=ev.button===1||(ev.button===0&&ev.shiftKey)?"pan":ev.button===2?"zoom":S.eina; ev.preventDefault();
+    v.ov.setPointerCapture(ev.pointerId); $("hover").style.display="none";
+    const x0=ev.clientX, y0=ev.clientY, wl0={...S.wl}, vs0={...S.vista}; let m=null;
+    const r0=v.rect0||v.ov.getBoundingClientRect(); v.rect0=null;   // posició abans que la finestra s'ampliï
+    const lx=Math.floor((x0-r0.left)/r0.width*cur.w), ly=Math.floor((y0-r0.top)/r0.height*cur.h);
+    const lab=lx>=0&&ly>=0&&lx<cur.w&&ly<cur.h?cur.capa[(ly*cur.w+lx)*4]:0, etDown=lab?cur.info.etiquetes[lab-1]:null;
+    const pt=e=>{ const r=v.ov.getBoundingClientRect(); return {x:(e.clientX-r.left)/r.width*cur.w, y:(e.clientY-r.top)/r.height*cur.h}; };
+    if(mode==="regle"){ const p=pt(ev); m={x1:p.x,y1:p.y,x2:p.x,y2:p.y}; (S.mides[keyTall()] ||= []).push(m); }
+    const mv=e=>{ const dx=e.clientX-x0, dy=e.clientY-y0;
+      if(mode==="wl"){ S.wl.w=Math.round(Math.max(2,Math.min(512,wl0.w+dx*.4))); S.wl.l=Math.round(Math.max(0,Math.min(255,wl0.l+dy*.3))); rafBase(); }
+      else if(mode==="pan"){ S.vista.x=vs0.x+dx/v.stack.offsetWidth; S.vista.y=vs0.y+dy/v.stack.offsetHeight; aplicaVista(); }
+      else if(mode==="zoom"){ S.vista.z=Math.max(1,Math.min(8,vs0.z*Math.exp(-dy/180))); aplicaVista(); }
+      else if(m){ const p=pt(e); m.x2=p.x; m.y2=p.y; pintaMides(); } };
+    const up=e=>{ v.ov.removeEventListener("pointermove",mv); v.ov.removeEventListener("pointerup",up);
+      if(m&&Math.hypot(m.x2-m.x1,m.y2-m.y1)<2){ S.mides[keyTall()].pop(); pintaMides(); }
+      if(Math.hypot(e.clientX-x0,e.clientY-y0)<6&&mode!=="zoom"){ if(mode==="wl"){ S.wl=wl0; dibuixaBase(); }
+        if(etDown&&!etDown.os) selecciona([clauE(etDown)],true); } };
+    v.ov.addEventListener("pointermove",mv); v.ov.addEventListener("pointerup",up);
+  });
+});
+$("sl").addEventListener("input",e=>vesA(+e.target.value));
+$("panes").addEventListener("wheel",e=>{ if(!S.pila.length) return; e.preventDefault();
+  if(e.ctrlKey){ S.vista.z=Math.max(1,Math.min(8,S.vista.z*Math.exp(-e.deltaY/300))); aplicaVista(); return; }
+  vesA(S.g+(e.deltaY>0?1:-1)); },{passive:false});
+function properaAlerta(){ const N=S.pila.length; for(let d=1;d<N;d++){ const g=(S.g+d)%N, e=S.pila[g]; if(S.infos[e.k]?.talls?.[e.z]?.falten?.length) return vesA(g); } }
+function ressalta(id){ if(!cur) return; if(!id){ S.hl=null; return dibuixa(); }
+  const s=new Set(); cur.info.etiquetes.forEach((e,i)=>{ if(idFitxa(e.base)===id) s.add(i+1); }); S.hl=s.size?s:null; dibuixa(); }
+function ressaltaIdx(ids){ S.hl=ids&&ids.length?new Set(ids):null; dibuixa(); }
+
+/* Estadístiques del tall actual (calculades de /capa): àrea per etiqueta, greix mitjà, diàmetre equivalent dels ossos */
+function statsTall(){
+  if(stats||!cur) return stats; const n=cur.info.etiquetes.length+1, px=new Float64Array(n), ffs=new Float64Array(n), nff=new Float64Array(n), c=cur.capa;
+  for(let p=0;p<c.length;p+=4){ const l=c[p]; if(!l) continue; px[l]++; if(c[p+2]){ ffs[l]+=(c[p+2]-1)/254; nff[l]++; } }
+  const mm2=(cur.info.pixel_mm||1)**2;
+  return stats=cur.info.etiquetes.map((e,i)=>({e, idx:i+1, cm2:px[i+1]*mm2/100, ff:nff[i+1]?ffs[i+1]/nff[i+1]:null, diam:2*Math.sqrt(px[i+1]*mm2/Math.PI)})).filter(s=>s.cm2>0);
+}
+
+/* ======================================================================
+   Panell dret contextual
+   ====================================================================== */
+const SECS={seg:[["mus","Músculs en aquest tall"],["os","Ossos i mesures"],["av","Avisos de segmentació"]],
+  ff:[["merc","Escala Mercuri"],["tall","Greix per múscul"],["pic","Pictograma del pacient"]],
+  dx:[["gdx","Graus del pacient"]]};
+const nomSec=k=>Object.values(SECS).flat().find(s=>s[0]===k)[1];
+const SECINFO={mus:"Músculs segmentats per MuscleMap en aquest tall, amb l'àrea (cm²) de cada costat. «no det.»: múscul esperat que no s'ha detectat (no avaluable). Clic per marcar-los a la imatge.",
+  os:"Diàmetre equivalent dels ossos en aquest tall i l'escala aplicada a la sèrie per adaptar MuscleMap a l'anatomia pediàtrica.",
+  av:"Músculs que s'esperen a aquesta altura i que MuscleMap no ha trobat. Es tracten com a no avaluables (probable grau alt).",
+  merc:"Escala de Mercuri: grau 0 (normal) a 4 (substitució completa per greix). Aquí s'estima a partir del % de greix calculat per la intensitat T1.",
+  tall:"Grau: grau Mercuri D/E de cada múscul a tot el pacient (clic per corregir-lo).\n% tall: greix de cada múscul en el tall actual, acolorit pel grau equivalent.",
+  pic:"Talls reals del pacient pintats segons el grau de cada múscul.",
+  gdx:"Graus Mercuri del pacient."};
+function sec(k,small,body){ if(S.hid.has(k)) return ""; return `<details class="sec" data-sec="${k}"${S.closed.has(k)?"":" open"}><summary class="lbl">${nomSec(k)}${SECINFO[k]?`<span class="inf" tabindex="0" data-tip="${esc(SECINFO[k])}" onclick="event.preventDefault();event.stopPropagation()">i</span>`:""}${small!==""&&small!=null?(typeof small==="number"?`<span class="cnt" title="${small} elements">${small}</span>`:` <small>${small}</small>`):""}${S.sel.size&&(k==="mus"||k==="tall")?`<button class="desel" title="Desmarcar tots (${S.sel.size} marcats) · Esc" aria-label="Desmarcar tots">−</button>`:""}</summary><div>${body}</div></details>`; }
+function ctxPanell(){ return S.vw==="dx"?"dx":S.focus; }
+function rng(label,id,min,max,val){ return `<label class="rng">${label}<input type="range" id="${id}" min="${min}" max="${max}" value="${val}"><span class="num" id="${id}V">${val}</span></label>`; }
+function pintaPanell(){
+  const P=$("panel");
+  if(S.vw==="dx"){ P.innerHTML=panellDx()+totesAmagades(); lligaPanell(P); lligaGraus(P,false); return; }
+  const e=S.pila[S.g], i=e&&S.infos[e.k], t=i?.talls?.[e.z]||{};
+  if(!cur||!i){ P.innerHTML=`<div class="pt"><h2>${S.focus==="seg"?"Segmentació":"Greix"}</h2></div><p class="empty">Sense tall obert.</p>`; return; }
+  const st=statsTall();
+  let h="";
+  if(S.focus==="seg"){
+    // llegenda del tall: músculs presents (D/E), àrea, absents
+    const mus={}; for(const s of st.filter(s=>!s.e.os)){ const id=idFitxa(s.e.base); (mus[id] ||= {nom:s.e.nom, base:s.e.base, D:null, E:null, idx:[]}); if(s.e.costat) mus[id][s.e.costat]=s; mus[id].idx.push(s.idx); }
+    for(const f of (t.falten||[])){ const id=idFitxa(f.base); (mus[id] ||= {nom:f.nom, base:f.base, D:null, E:null, idx:[]}); mus[id]["f"+f.costat]=true; }
+    const ord=Object.entries(mus).sort((a,b)=>{ const ia=F.muscles.findIndex(m=>m.id===a[0]), ib=F.muscles.findIndex(m=>m.id===b[0]); return (ia<0?99:ia)-(ib<0?99:ib)||a[1].nom.localeCompare(b[1].nom,"ca"); });
+    const dotc=(m,c)=>m[c]?`<span class="pd" title="Present (${COSTAT[c]})"></span>`:m["f"+c]?`<span class="pd w" title="Esperat i no detectat: no avaluable"></span>`:`<span class="pd o" title="No present en aquest tall"></span>`;
+    h+=`<div class="pt"><h2>Segmentació</h2><span>tall ${S.g+1} · ${esc((REGIO[t.regio?.D]||"").toLowerCase())}</span></div>
+`+sec("mus",ord.length,`<table class="leg l2"><thead><tr><th>Múscul</th><th class="v">D cm²</th><th class="v">E cm²</th></tr></thead><tbody>
+      ${ord.map(([id,m])=>{ const c=colorBase(m.base), cel=k=>m[k]?`<td class="v num">${fmt(m[k].cm2)}</td>`:m["f"+k]?`<td class="v nd" title="Esperat i no detectat: no avaluable">no det.</td>`:`<td class="v" title="No present en aquest tall">–</td>`; return `<tr class="r${m.idx.some(i=>S.sel.has(clauE(cur.info.etiquetes[i-1])))?" sel":""}" data-idx="${m.idx.join(",")}"><td><span class="sw" style="background:rgb(${c})"></span>${esc(m.nom)}</td>${cel("D")}${cel("E")}</tr>`; }).join("")||`<tr><td class="empty">Cap múscul etiquetat.</td></tr>`}
+      </tbody></table>`);
+    // ossos: diàmetre equivalent per tall + escala del model (sèrie)
+    const os=st.filter(s=>s.e.os&&s.e.costat);
+    const osB=[...new Set(os.map(s=>s.e.base))];
+    h+=sec("os","",`<div class="kv num">`+
+      (osB.length?osB.map(b=>{ const d=os.find(s=>s.e.base===b&&s.e.costat==="D"), e2=os.find(s=>s.e.base===b&&s.e.costat==="E");
+        return `<span>${esc(OSSOS_NOM[b]||b)} · diàmetre equiv.</span><span>${d?fmt(d.diam):"–"} / ${e2?fmt(e2.diam):"–"} mm</span>`; }).join(""):`<span>Cap os en aquest tall</span><span></span>`)+
+      (i.escala!=null?`<span>Escala del model (sèrie)</span><span>×${fmt(i.escala,2)}</span>`:"")+
+      `</div><p class="note">D / E. Diàmetre equivalent = cercle de la mateixa àrea.</p>`);
+    const al=[...new Set(S.pila.map(x=>x.k))].flatMap(k=>(S.infos[k]?.alertes||[]).map(a=>({...a,k})));
+    const buides=al.filter(a=>a.tipus==="buida"), gm=new Map();
+    for(const a of al.filter(a=>a.tipus!=="buida")){ const id=idFitxa(a.base); if(!gm.has(id)) gm.set(id,{id,D:null,E:null}); const g=gm.get(id); if(!g[a.costat]||a.talls_absent>g[a.costat].talls_absent) g[a.costat]=a; }
+    const files=[...gm.values()].sort((a,b)=>{ const ia=F.muscles.findIndex(m=>m.id===a.id), ib=F.muscles.findIndex(m=>m.id===b.id); return (ia<0?99:ia)-(ib<0?99:ib); });
+    const vis=S.avisTots?files:files.slice(0,6);
+    const cAv=a=>a?`<span class="pd w" data-avk="${a.k}" data-avz="${a.z_ref}" data-tip="${esc(`${COSTAT[a.costat]}: no detectat en ${a.talls_absent} de ${a.talls_mig} talls centrals\nClic: veure el tall`)}"></span>`:"";
+    h+=sec("av",gm.size+buides.length,(gm.size?`<p class="note" style="margin:0 0 6px">Músculs esperats que MuscleMap no troba als talls centrals de la regió. Es tracten com a no avaluables.</p>
+      <table class="avt"><thead><tr><th></th><th class="c" style="font-weight:500;color:var(--faint);font-size:11px">D</th><th class="c" style="font-weight:500;color:var(--faint);font-size:11px">E</th></tr></thead><tbody>${vis.map(g=>`<tr><td>${esc(nomMusc(g.id))}</td><td class="c">${cAv(g.D)}</td><td class="c">${cAv(g.E)}</td></tr>`).join("")}</tbody></table>
+      ${files.length>6?`<div style="margin-top:4px"><span class="lnk" id="avTots">${S.avisTots?"Mostrar-ne menys":`Mostrar-ne ${files.length-6} més`}</span></div>`:""}`:"")+
+      (buides.length?`<ul class="al">${buides.map(a=>`<li>${esc(a.nom)} · <span class="lnk" data-k="${a.k}" data-z="${a.z_ref}">veure</span></li>`).join("")}</ul>`:"")+
+      (!gm.size&&!buides.length?`<p class="empty">Cap avís.</p>`:""));
+  } else {
+    h+=`<div class="pt"><h2>Greix</h2><span>estimat per intensitat T1</span></div>`+sec("merc","",`<div class="merc">${[["0","<10 %"],["1","10–30"],["2","30–60"],["3","60–90"],["4",">90 %"]].map(([g,r])=>`<div class="g${g}"><b>${g}</b><span>${r}</span></div>`).join("")}</div>
+      <div class="ramp" style="background:${RAMP}"></div><div class="rampt num"><span>0 %</span><span>30</span><span>60</span><span>100 %</span></div>`);
+    const ms=st.filter(s=>!s.e.os&&s.ff!=null).sort((a,b)=>b.ff-a.ff);
+    const pac=S.ffm!=="tall", sw=`<span class="seg2 sm" role="tablist"><button data-ffm="pac" aria-pressed="${pac}" title="Grau Mercuri D/E de tot el pacient (clic per corregir)">Grau</button><button data-ffm="tall" aria-pressed="${!pac}" title="% de greix de cada múscul en aquest tall (${S.g+1})">% tall</button></span>`;
+    h+=sec("tall","",pac?`<div id="graus">${taulaGraus()}</div>`:taulaPct(ms)).replace("</summary>",sw+"</summary>");
+    if(S.dades) h+=sec("pic","",`<div class="pic" id="picFF"></div>`);
+  }
+  P.innerHTML=h.replace(/(<div class="pt">[\s\S]*?<\/div>)/,"$1"+blocSel())+totesAmagades(); if($("picFF")) muntaPic($("picFF"),[colPac()],null); lligaPanell(P);
+}
+function totesAmagades(){ return SECS[ctxPanell()].every(([k])=>S.hid.has(k))?`<p class="note">Totes les seccions estan amagades. <span class="lnk" id="mostraSecs">Mostrar-les</span></p>`:""; }
+function lligaPanell(P){
+  const pt=P.querySelector(".pt"); if(pt&&!pt.querySelector(".pin")){ pt.insertAdjacentHTML("beforeend",`<button class="ib pin" title="Amagar el panell dret (I)" aria-label="Amagar el panell dret"><svg class="i"><use href="#i-panel"/></svg></button>`); pt.querySelector(".pin").onclick=togglePanell; }
+  P.querySelectorAll("details.sec").forEach(d=>d.addEventListener("toggle",()=>{ d.open?S.closed.delete(d.dataset.sec):S.closed.add(d.dataset.sec); }));
+  const ms=$("mostraSecs"); if(ms) ms.onclick=()=>{ SECS[ctxPanell()].forEach(([k])=>S.hid.delete(k)); pintaPanell(); };
+  P.querySelectorAll("[data-idx]").forEach(tr=>{ tr.onmouseenter=()=>ressaltaIdx(tr.dataset.idx.split(",").map(Number)); tr.onmouseleave=()=>ressaltaIdx(null);
+    tr.onclick=e=>{ S.hl=null; selecciona(tr.dataset.idx.split(",").map(i=>clauE(cur.info.etiquetes[+i-1])), true); }; });
+  P.querySelectorAll("[data-avk]").forEach(b=>b.onclick=()=>anarA(b.dataset.avk,+b.dataset.avz));
+  P.querySelectorAll("[data-ffm]").forEach(b=>b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); S.ffm=b.dataset.ffm; S.closed.delete("tall"); pintaPanell(); });
+  P.querySelectorAll("[data-desel]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); S.sel.delete(b.dataset.desel); syncSel(); dibuixa(); pintaPanell(); });
+  P.querySelectorAll(".desel").forEach(b=>b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); selecciona([],false); });
+  P.querySelectorAll(".all [data-dz]").forEach(b=>b.onclick=()=>triaPatro(b.dataset.dz));
+  if($("avTots")) $("avTots").onclick=()=>{ S.avisTots=!S.avisTots; pintaPanell(); };
+  P.querySelectorAll(".lnk[data-k]").forEach(b=>b.onclick=()=>anarA(b.dataset.k,+b.dataset.z));
+  lligaGraus(P, true);
+  P.querySelectorAll("tr.m[data-id]").forEach(tr=>{ tr.onmouseenter=()=>ressalta(tr.dataset.id); tr.onmouseleave=()=>ressalta(null); });
+}
+/* Taula de graus (/api/pacient.taula) */
+function taulaPct(ms){
+  if(!ms.length) return `<p class="empty">Sense músculs amb greix mesurat.</p>`;
+  const rows=new Map(); for(const x of ms){ const id=idFitxa(x.e.base); const r=rows.get(id)||{nom:x.e.nom}; r[x.e.costat||"D"]=x; rows.set(id,r); }
+  const ord=[...rows.entries()].sort((a,b)=>{ const ia=F.muscles.findIndex(m=>m.id===a[0]), ib=F.muscles.findIndex(m=>m.id===b[0]); return (ia<0?99:ia)-(ib<0?99:ib); });
+  const gr=f=>f<.1?0:f<.3?1:f<.6?2:f<.9?3:4;
+  const c=x=>x?`<td class="c"><span class="g g${gr(x.ff)}" title="${Math.round(x.ff*100)} % de greix · equival a grau ${gr(x.ff)}">${Math.round(x.ff*100)}</span></td>`:`<td class="c"><span class="g nd">–</span></td>`;
+  return `<table class="gt"><thead><tr><th>Múscul</th><th>% D</th><th>% E</th></tr></thead><tbody>${ord.map(([id,r])=>{ const idx=[r.D?.idx,r.E?.idx].filter(v=>v!=null), sel=[r.D,r.E].some(x=>x&&S.sel.has(clauE(x.e)));
+    return `<tr class="m${sel?" sel":""}" data-idx="${idx.join(",")}"><td class="n" title="${esc(nomMusc(id))}"><span class="sw" style="background:rgb(${cur.info._col[idx[0]]})"></span>${esc(nomMusc(id))}</td>${c(r.D)}${c(r.E)}</tr>`; }).join("")}</tbody></table>
+    <div class="key"><span>Color segons el grau Mercuri equivalent del tall · clic per marcar</span></div>`; }
+function cel(c,costat,id){
+  const at=`data-id="${id}" data-c="${costat}" data-k="${c?.key??""}" data-z="${c?.z??""}"`;
+  if(!c) return `<td class="c"><button class="g nd" data-tip="Sense dades (${COSTAT[costat]}). Clic per graduar-lo manualment." ${at}>–</button></td>`;
+  const cor=c.corregit?`\nCorregit pel metge · model: ${c.grau_model==null?"sense dades":c.grau_model==="NA"?"NA":"grau "+c.grau_model}`:"";
+  if(c.grau==="NA"){ const tip=`No avaluable, probable grau alt (${COSTAT[costat]})`+(c.grau_compartiment!==undefined?`\nCompartiment ${c.compartiment||""}: grau ${c.grau_compartiment}${c.pct_compartiment!==undefined?`, ~${c.pct_compartiment} % de greix`:""}`:"")+(c.corregit?"":"\nMuscleMap no l'ha segmentat. No s'interpreta com a conservat.")+cor+"\nClic: veure el tall i corregir";
+    return `<td class="c"><button class="g na${c.corregit?" cor":""}" data-tip="${esc(tip)}" ${at} aria-label="${esc(tip)}">NA${c.grau_compartiment!==undefined&&!c.corregit?`<sup>${c.grau_compartiment}</sup>`:""}</button></td>`; }
+  const tip=`Grau ${c.grau} (${COSTAT[costat]})${c.pct!=null&&!c.corregit?` · ~${c.pct} % de greix`:""}${c.talls&&!c.corregit?` · ${c.talls} talls`:""}`+(c.estable===false&&!c.corregit?"\nCanvia de grau amb ±10 % de llindar":"")+cor+"\nClic: veure el tall i corregir";
+  return `<td class="c"><button class="g g${c.grau}${c.estable===false&&!c.corregit?" u":""}${c.corregit?" cor":""}" data-tip="${esc(tip)}" ${at} aria-label="${esc(tip)}">${c.grau}</button></td>`;
+}
+function lligaGraus(P,salta){ P.querySelectorAll("button.g[data-c]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); obreEditor(b.dataset.id,b.dataset.c,b); if(salta&&b.dataset.k!=="") anarA(b.dataset.k,+b.dataset.z); }); }
+function taulaGraus(){
+  const d=S.dades; if(!d) return `<p class="empty">Carregant…</p>`; const rows=new Map((d.taula||[]).map(r=>[r.id,r]));
+  if(!rows.size) return `<p class="empty">Encara no hi ha músculs graduats.</p>`;
+  let h=`<table class="gt"><thead><tr><th>Múscul</th><th>D</th><th>E</th></tr></thead><tbody>`, rg=null;
+  for(const m of F.muscles){ const reg=REGIO[m.region]; if(reg!==rg){ rg=reg; h+=`<tr class="rg"><td colspan="3">${reg}</td></tr>`; }
+    const r=rows.get(m.id); h+=`<tr class="m" data-id="${m.id}"><td class="n${r?"":" nd"}" title="${esc(m.ca)}">${esc(m.ca)}</td>${cel(r?.D,"D",m.id)}${cel(r?.E,"E",m.id)}</tr>`; }
+  return h+`</tbody></table><div class="key"><span><span class="g g2 u">2</span> canvia amb ±10 %</span><span><span class="g na">NA</span> no avaluable, probable grau alt</span><span><span class="g g1 cor">1</span> corregit pel metge</span></div>`;
+}
+function panellDx(){
+  const d=S.dades; if(!d) return `<p class="empty">—</p>`;
+  return `<div class="pt"><h2>Prediagnòstic</h2><span>graus del pacient</span></div>`+sec("gdx",nCor(S.pac)?`${nCor(S.pac)} corregits`:"clic per corregir",`<div id="graus">${taulaGraus()}</div>`);
+}
+
+/* ======================================================================
+   Prediagnòstic, resum i xat (/api/pacient/<id>)
+   ====================================================================== */
+async function carregaPacient(p){
+  try{ const d=await API.pacient(p); if(S.pac!==p) return;
+    S.dades0=d; S.model=Object.fromEntries(d.totes.map(r=>[r.id,r.compat])); recalcula(); }
+  catch(err){ $("top").innerHTML=`<p class="empty">${err.status===404?"Aquest servidor no ofereix /api/pacient.":"No s'han pogut carregar els graus. "+esc(err.message)}</p>`; }
+}
+
+/* Correccions del metge: el servidor recalcula signes i compatibilitat amb el codi del pipeline (una sola lògica) */
+async function efectives(){
+  const d0=S.dades0, cr=S.cor[S.pac]||{}; if(!d0||!Object.keys(cr).length) return d0;
+  return API.corregeix(S.pac, cr);
+}
+async function recalcula(){ const p=S.pac, d=await efectives(); if(S.pac!==p) return; S.dades=d; S.totes=d?.totes||null; if(!S.patro||!F.diseases.some(r=>r.id===S.patro)) S.patro=S.dades?.top?.[0]?.id||null;
+  pintaTop(); pintaPatro(); pintaResum(); pintaSugg(); pintaSignatura(); pintaPanell(); $("llista").dataset.sig=""; pintaLlista(); if(cur) pintaCantons(); }
+function corregeix(id,c,g){ const m0=S.dades0?.taula?.find(x=>x.id===id)?.[c]?.grau, P=(S.cor[S.pac] ||= {});
+  if(m0!==undefined&&String(m0)===String(g)){ if(P[id]){ delete P[id][c]; if(!Object.keys(P[id]).length) delete P[id]; } }
+  else (P[id] ||= {})[c]=g;
+  if(S.signats[S.pac]){ delete S.signats[S.pac]; S.avisSig=true; }
+  recalcula(); }
+let EDIT=null;
+function obreEditor(id,c,anchor){
+  const p=$("pGr"), m0=S.dades0?.taula?.find(x=>x.id===id)?.[c], cr=S.cor[S.pac]?.[id]?.[c], act=cr!==undefined?cr:m0?.grau, ce=S.dades?.taula?.find(x=>x.id===id)?.[c]||m0;
+  EDIT={id,c};
+  p.innerHTML=`<h4>${esc(nomMusc(id))} · ${COSTAT[c]}</h4><div class="gsel">${[0,1,2,3,4,"NA"].map(g=>`<button class="g ${g==="NA"?"na":"g"+g}" data-g="${g}" aria-pressed="${act!==undefined&&String(act)===String(g)}" title="${g==="NA"?"No avaluable":"Grau "+g}">${g}</button>`).join("")}</div>
+    <p class="note" style="margin:0">Model: ${m0?(m0.grau==="NA"?"no avaluable":`grau ${m0.grau}${m0.pct!=null?` · ~${m0.pct} % de greix`:""}`):"sense dades"}${cr!==undefined?` · <b>corregit a ${cr}</b>`:""}</p>
+    <div class="btnrow">${ce?.key!=null?`<button class="btn" id="grVeure">Veure el tall</button>`:""}${cr!==undefined?`<button class="btn" id="grReset">Tornar al model</button>`:""}</div>
+    <p class="note" style="margin:0">Canviar un grau recalcula la compatibilitat i els signes S4–S11.</p>`;
+  p.querySelectorAll("[data-g]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); corregeix(id,c,b.dataset.g==="NA"?"NA":+b.dataset.g); obreEditor(id,c,null); });
+  if($("grReset")) $("grReset").onclick=e=>{ e.stopPropagation(); corregeix(id,c,m0?.grau); obreEditor(id,c,null); };
+  if($("grVeure")) $("grVeure").onclick=e=>{ e.stopPropagation(); anarA(ce.key,ce.z); };
+  if(anchor){ document.querySelectorAll(".pop").forEach(x=>{ if(x!==p) x.hidden=true; }); p.hidden=false; const r=anchor.getBoundingClientRect();
+    const lft=r.left-p.offsetWidth-10; p.style.left=(lft>8?lft:Math.min(innerWidth-p.offsetWidth-8,r.right+10))+"px"; p.style.top=Math.max(8,Math.min(innerHeight-p.offsetHeight-8,r.top-12))+"px"; $("tip").style.display="none"; }
+}
+
+const GCOL=["#d5ead8","#c3dc98","#efd277","#eaa064","#c0473a"];
+/* Pictograma del pacient fet amb la seva pròpia segmentació: per regió, el tall amb més músculs segmentats, pintat per grau */
+let REPR={};
+const REGS=[["pelvis","Pelvis"],["cuixa","Cuixa"],["cama","Cama"]];
+function avaluaRepr(g,t){ const e=S.pila[g], reg=regioTall(e); if(!["pelvis","cuixa","cama"].includes(reg)) return; const info=S.infos[e.k], c=t.capa, vist=new Set();
+  for(let p=0;p<c.length;p+=8){ const l=c[p]; if(l&&!info.etiquetes[l-1]?.os) vist.add(l); }
+  const n=vist.size, a=REPR[reg]; if(n&&(!a||n>a.n)) REPR[reg]={t,e,info,n,g}; }
+function refrescaPic(){ pintaPatro(); if(S.vw==="img"&&S.focus==="ff") pintaPanell(); }
+const hex=h=>hex2rgb(h);
+function colPac(){ return {titol:"Pacient", edit:true, fn:(id,side,dz)=>{ const c=S.dades?.taula?.find(r=>r.id===id)?.[side], nm=`${nomMusc(id)} (${COSTAT[side]||""})`;
+  if(!c) return {rgb:[226,229,234], tip:`${nm}: sense grau`};
+  if(c.grau==="NA") return {rgb:[200,204,210], hatch:true, tip:`${nm}: no avaluable${c.corregit?" · corregit":""}`};
+  const st=dz?F.cells.find(x=>x.disease===dz&&x.muscle===id)?.status:null, ko=(st==="affected"&&c.grau<=1)||(st==="spared"&&c.grau>=3);
+  return {rgb:hex(GCOL[c.grau]), ko, tip:`${nm}: grau ${c.grau}${c.corregit?` · corregit (model ${c.grau_model})`:""}${ko?"\nDiscordant amb el patró seleccionat":""}\nClic: corregir`}; }}; }
+function colEsp(dz){ const nom=curt(F.diseases.find(d=>d.id===dz)?.label_ca||dz); return {titol:"Esperat · "+nom, fn:id=>{ const c=F.cells.find(x=>x.disease===dz&&x.muscle===id);
+  if(!c||!c.status) return {rgb:[226,229,234], tip:`${nomMusc(id)}: sense dades a la fitxa`};
+  const ref=` · ${F.refs.find(r=>r.id===c.ref)?.cite||c.ref}, p. ${c.page}`, q=c.quote?`\n«${c.quote}»`:"";
+  return {rgb:c.status==="affected"?hex(GCOL[3]):c.status==="spared"?hex(GCOL[0]):[236,200,150], hatch:c.status==="variable", tip:`${nomMusc(id)}: ${ST_CA[c.status]||c.status} a ${nom}${ref}${q}`}; }}; }
+function picCanvas(reg,col,dz){
+  const R=REPR[reg]; if(!R) return null; const {t,info}=R, w=t.w, h=t.h, c=t.capa, g=grisos(t);
+  let x0=w,y0=h,x1=0,y1=0; for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const p=(y*w+x)*4; if(c[p]||g[p]>40){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } }
+  x0=Math.max(0,x0-3); y0=Math.max(0,y0-3); x1=Math.min(w-1,x1+3); y1=Math.min(h-1,y1+3); const W=x1-x0+1, H=y1-y0+1;
+  const v=info.etiquetes.map(e=>e.os?{rgb:[206,209,214],os:true}:col.fn(idFitxa(e.base),e.costat,dz));
+  const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const ctx=cv.getContext("2d"), img=ctx.createImageData(W,H), d=img.data;
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const sx=x+x0, sy=y+y0, p=(sy*w+sx)*4, q=(y*W+x)*4, l=c[p]; let r=255,gg=255,b=255;
+    if(l&&v[l-1]){ const o=v[l-1]; const vora=sx>0&&sy>0&&sx<w-1&&sy<h-1&&(c[p-4]!==l||c[p+4]!==l||c[p-w*4]!==l||c[p+w*4]!==l);
+      if(vora&&o.ko){ r=179;gg=56;b=43; } else if(vora){ r=gg=b=255; } else if(o.hatch&&((sx+sy)%6)<2){ r=gg=b=120; } else [r,gg,b]=o.rgb; }
+    else if(g[p]>40){ const k=246-g[p]*.1; r=gg=b=k; }
+    d[q]=r; d[q+1]=gg; d[q+2]=b; d[q+3]=255; }
+  ctx.putImageData(img,0,0); return {cv,x0,y0,R,v}; }
+function muntaPic(box,cols,dz){
+  const el=(tag,cls,txt)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; };
+  if(!Object.keys(REPR).length){ box.append(el("p","empty","Preparant el pictograma a partir de la segmentació…")); return; }
+  const grid=el("div","pgrid"); grid.style.gridTemplateColumns=`52px repeat(${cols.length},minmax(0,1fr))`; grid.append(el("div")); cols.forEach(c=>grid.append(el("div","ph2",c.titol)));
+  for(const [reg,nom] of REGS){ const R=REPR[reg], lab=el("div","prl"); lab.append(el("div",null,nom));
+    if(R){ const a=el("span","lnk",`tall ${R.g+1}`); a.onclick=()=>{ vista("img"); vesA(R.g); }; lab.append(a); } grid.append(lab);
+    for(const col of cols){ const cell=el("div","pcell"), r=picCanvas(reg,col,dz);
+      if(!r){ cell.append(el("span","empty","sense talls")); grid.append(cell); continue; }
+      cell.append(r.cv, el("span","pD","D"), el("span","pE","E"));
+      const lbl=ev=>{ const b=r.cv.getBoundingClientRect(), x=Math.floor((ev.clientX-b.left)/b.width*r.cv.width)+r.x0, y=Math.floor((ev.clientY-b.top)/b.height*r.cv.height)+r.y0, l=r.R.t.capa[(y*r.R.t.w+x)*4];
+        return l?{e:r.R.info.etiquetes[l-1], o:r.v[l-1]}:null; };
+      r.cv.addEventListener("mousemove",ev=>{ const L=lbl(ev); if(!L||L.o.os){ delete r.cv.dataset.tip; $("tip").style.display="none"; return; } r.cv.dataset.tip=L.o.tip; mostraTip(r.cv,ev.clientX,ev.clientY); });
+      r.cv.addEventListener("mouseleave",()=>$("tip").style.display="none");
+      if(col.edit) r.cv.addEventListener("click",ev=>{ ev.stopPropagation(); const L=lbl(ev); if(!L||L.o.os) return; const X=ev.clientX, Y=ev.clientY;
+        obreEditor(idFitxa(L.e.base), L.e.costat, {getBoundingClientRect:()=>({left:X,right:X,top:Y,bottom:Y})}); });
+      grid.append(cell); } }
+  box.append(grid); }
+function pintaPatro(){
+  const box=$("patro"), d=S.dades; if(!d?.taula?.length){ box.innerHTML=`<p class="empty">Sense graus encara.</p>`; return; }
+  const dz=S.patro; box.innerHTML=`<p class="note" style="margin:0 0 8px">Comparat amb <b style="color:var(--ink)">${esc(curt(F.diseases.find(x=>x.id===dz)?.label_ca||dz||"—"))}</b>. Canvia'l a la llista de patrons de dalt.</p><div id="patroG"></div>
+    <div class="pkey">${[0,1,2,3,4].map(g=>`<span><i style="background:${GCOL[g]}"></i>${g}</span>`).join("")}<span><i style="background:repeating-linear-gradient(45deg,#787878 0 2px,#c8ccd2 2px 6px)"></i>NA</span><span><i style="background:#e2e5ea"></i>sense grau</span>
+      <span>Esperat: <i style="background:${GCOL[3]};margin-left:4px"></i>afectat <i style="background:${GCOL[0]};margin-left:6px"></i>conservat <i style="background:repeating-linear-gradient(45deg,#787878 0 2px,#ecc896 2px 6px);margin-left:6px"></i>variable</span>
+      <span><i style="border:2px solid #b3382b;background:#fff"></i>discordant</span></div>
+    <p class="note">Talls reals del pacient (per regió, el que té més músculs segmentats), pintats per grau. Els músculs no segmentats no hi surten. Clic en un múscul del pacient per corregir-ne el grau.</p>`;
+  muntaPic($("patroG"),[colPac(),...(dz?[colEsp(dz)]:[])],dz);
+  }
+
+/* Cites, resum i preguntes (la compatibilitat la calcula el servidor) */
+const agree=(st,g)=>S.dades?.regla_acord?.[st]?.[g] ?? null;   // regla d'acord del comparador (servidor)
+const nomMusc = id => F.muscles.find(m=>m.id===id)?.ca || id.replace(/_/g," ");
+const nomSigne = id => F.signs.find(s=>s.id===id)?.label_ca || id;
+const curt = nom => String(nom).split(" (")[0];
+function cita(dis, muscle, sign){
+  const c = sign ? F.sign_cells.find(x=>x.disease===dis&&x.sign===sign) : F.cells.find(x=>x.disease===dis&&x.muscle===muscle);
+  return c ? {ref:F.refs.find(r=>r.id===c.ref)?.cite||c.ref, pag:c.page, quote:c.quote, file:F.refs.find(r=>r.id===c.ref)?.file} : null;
+}
+function tipCita(r, x, sign){
+  const c=cita(r.id, x.m, sign?x.s:null);
+  return `${x.ref} · p. ${x.pag}` + (c?.quote?`\n«${c.quote}»`:"");
+}
+function resumCas(d){
+  const files=(d?.taula||[]);
+  const af=[], co=[], na=[], asi=[]; const perReg={};
+  for(const r of files){
+    const gs=["D","E"].map(c=>r[c]?.grau).filter(g=>g!==undefined);
+    const num=gs.filter(g=>g!=="NA");
+    if(gs.includes("NA")) na.push({id:r.id, nom:r.nom, costats:["D","E"].filter(c=>r[c]?.grau==="NA")});
+    if(num.length){ const w=Math.max(...num);
+      (w>=2?af:co).push({id:r.id, nom:r.nom, g:w});
+      (perReg[r.regio] ||= []).push(w);
+      if(r.D&&r.E&&r.D.grau!=="NA"&&r.E.grau!=="NA"&&Math.abs(r.D.grau-r.E.grau)>=2) asi.push(r); }
+  }
+  af.sort((a,b)=>b.g-a.g);
+  const mitj=Object.fromEntries(Object.entries(perReg).map(([k,v])=>[k,v.reduce((a,b)=>a+b,0)/v.length]));
+  return {af, co, na, asi, mitj};
+}
+let LLM_OK = null;   // null = encara no provat; false = no disponible en aquesta sessió
+async function preguntarLLM(context, pregunta){
+  if(LLM_OK!==false){
+    try{
+      const r=await fetch("/api/m/llm", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({context:{pacient:context.pacient, correccions:S.cor[S.pac]||{}}, pregunta})});
+      if(r.ok){ const j=await r.json(); LLM_OK=true; $("llmMode").textContent="Respostes del LLM local, verificades frase a frase, amb passatges dels articles.";
+        return {text:[].concat(j.resposta||"").map(esc), fonts:j.fonts||[], via:"LLM local (bloc 5)"}; }
+      LLM_OK=false;   // 404 (no definit), 501 (servidor sense POST)… → recuperació
+    }catch(e){ LLM_OK=false; }
+    $("llmMode").textContent="LLM local no disponible: respostes per recuperació de cites de les fitxes.";
+  }
+  return recuperacio(context, pregunta);
+}
+const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/·/g,"").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
+function alies(){
+  if(alies.c) return alies.c;
+  const M=[];
+  for(const m of F.muscles){ const set=new Set([norm(m.ca), norm(m.es), norm(m.id.replace(/_/g," "))]);
+    const c=norm(m.ca).replace(/\s*\(.*\)/,""); set.add(c); M.push({id:m.id, al:[...set].filter(x=>x.length>2)}); }
+  const G={ quadriceps:["vastus_lateralis","vastus_intermedius","vastus_medialis","rectus_femoris"], vasts:["vastus_lateralis","vastus_intermedius","vastus_medialis"],
+    isquiotibials:["semimembranosus","semitendinosus","biceps_femoris_long_head","biceps_femoris_short_head"], isquiotibiales:["semimembranosus","semitendinosus","biceps_femoris_long_head","biceps_femoris_short_head"],
+    hamstrings:["semimembranosus","semitendinosus","biceps_femoris_long_head","biceps_femoris_short_head"], adductors:["adductor_magnus","adductor_longus","adductor_brevis"],
+    glutis:["gluteus_maximus","gluteus_medius","gluteus_minimus"], gastrocnemis:["medial_gastrocnemius","lateral_gastrocnemius"], bessons:["medial_gastrocnemius","lateral_gastrocnemius"],
+    biceps:["biceps_femoris_long_head","biceps_femoris_short_head"], soli:["soleus"], soleo:["soleus"], sartori:["sartorius"], gracil:["gracilis"], peroneal:["peroneus_longus"] };
+  const D=F.diseases.map(d=>({id:d.id, al:[d.id, norm(d.label_ca.split(" (")[0])].concat(
+    {col6:["ullrich","bethlem","colagen"],dmd:["duchenne"],lama2:["merosina"],sma:["ame","atrofia muscular espinal"],tk2:["mitocondrial"],tpm3:["nemalinica"],ttn:["titina","titinopatia"],sepn1:["selenon"],lmna:["laminopatia"],ryr1:["central core"]}[d.id]||[])}));
+  return alies.c={M,G,D};
+}
+function recuperacio(ctx, preg){
+  const q=" "+norm(preg)+" ", A=alies(); const has=w=>q.includes(" "+w+" ")||q.includes(" "+w);
+  const ms=new Set(); for(const m of A.M) if(m.al.some(a=>q.includes(a))) ms.add(m.id);
+  for(const [k,v] of Object.entries(A.G)) if(has(k)) v.forEach(x=>ms.add(x));
+  const ds=A.D.filter(d=>d.al.some(a=>has(a))).map(d=>d.id);
+  const sg=(q.match(/\bs(1[01]|[1-9])\b/g)||[]).map(s=>s.toUpperCase());
+  const d=ctx.dades, top=d?.top||[]; const fonts=[]; const out=[];
+  const addF=c=>{ if(c && !fonts.some(f=>f.quote===c.quote) && fonts.length<5) fonts.push(c); return c?`[${fonts.findIndex(f=>f.quote===c.quote)+1}]`:""; };
+  const gr=id=>{ const r=d?.taula?.find(x=>x.id===id); if(!r) return "sense dades"; return ["D","E"].map(c=>`${c} ${r[c]?.grau??"·"}${r[c]?.grau!=="NA"&&r[c]?.pct!==undefined?` (~${r[c].pct} %)`:""}`).join(", "); };
+  const disNom=id=>curt(F.diseases.find(x=>x.id===id)?.label_ca||id);
+  const R=resumCas(d);
+  if(sg.length){
+    for(const s of sg){ out.push(`<b>${s}</b> · ${esc(nomSigne(s))}${EXPERIMENTALS.has(s)?" (experimental)":""}: observat ${d?.signes?.[s]?.valor===null||d?.signes?.[s]===undefined?"no calculable":d.signes[s].valor?"sí":"no"}.`);
+      const dd=(ds.length?ds:top.map(t=>t.id)).slice(0,3);
+      for(const di of dd){ const c=F.sign_cells.find(x=>x.disease===di&&x.sign===s&&x.value!=="unknown");
+        if(c) out.push(`${esc(disNom(di))}: esperat ${c.value==="yes"?"sí":c.value==="no"?"no":esc(c.value)} ${addF(cita(di,null,s))}`); } }
+  } else if(ms.size){
+    for(const m of [...ms].slice(0,4)){
+      let p=`<b>${esc(nomMusc(m))}</b> · aquest cas: ${esc(gr(m))}.`;
+      const dd=(ds.length?ds:top.map(t=>t.id)).slice(0,3);
+      const parts=[]; for(const di of dd){ const c=F.cells.find(x=>x.disease===di&&x.muscle===m);
+        if(c) parts.push(`${esc(disNom(di))}: ${ST_CA[c.status]||esc(c.status)}${c.grade_min!=null?` (grau ${c.grade_min}–${c.grade_max})`:""} ${addF(cita(di,m))}`); else parts.push(`${esc(disNom(di))}: sense dada a la fitxa`); }
+      out.push(p+" "+parts.join(" · "));
+    }
+  } else if(ds.length){
+    for(const di of ds.slice(0,2)){
+      const r=top.find(t=>t.id===di) || S.totes?.find(t=>t.id===di);
+      const pos=(S.totes||[]).findIndex(t=>t.id===di);
+      out.push(`<b>${esc(disNom(di))}</b> · compatibilitat ${r?.compat??"—"}/100${pos>=0?` (posició ${pos+1} de ${S.totes.length})`:""}. No és probabilitat.`);
+      if(r){ const ok=r.musc.filter(x=>x.acord===1).slice(0,3), ko=r.musc.filter(x=>x.acord===0).slice(0,3);
+        if(ok.length) out.push("Coincideix: "+ok.map(x=>`${esc(nomMusc(x.m))} ${ST_CA[x.esperat]} (grau ${x.grau}) ${addF(cita(di,x.m))}`).join(" · "));
+        if(ko.length) out.push("Contradiu: "+ko.map(x=>`${esc(nomMusc(x.m))} esperat ${ST_CA[x.esperat]}, observat grau ${x.grau} ${addF(cita(di,x.m))}`).join(" · ")); }
+    }
+  } else if(/conserv|preserv|respect|sa /.test(q)){
+    out.push(`Conservats (grau ≤1, pitjor costat): ${R.co.map(x=>esc(nomMusc(x.id))+" "+x.g).join(", ")||"cap"}.`);
+    if(R.na.length) out.push(`Atenció: ${R.na.map(x=>esc(nomMusc(x.id))).join(", ")} no avaluable${R.na.length>1?"s":""}; no s'interpreta com a conservat.`);
+  } else if(/afect|infiltr|greix/.test(q)){
+    out.push(`Afectats (grau ≥2, pitjor costat): ${R.af.map(x=>esc(nomMusc(x.id))+" "+x.g).join(", ")||"cap"}.`);
+  } else if(/avaluable|\bna\b|absent/.test(q)){
+    out.push(R.na.length?`No avaluables: ${R.na.map(x=>esc(nomMusc(x.id))+" ("+x.costats.join(",")+")").join(", ")}. MuscleMap no els segmenta; sovint indica substitució greixosa (probable grau alt).`:"Cap múscul no avaluable.");
+  } else if(/simetr|asimetr/.test(q)){
+    out.push(R.asi.length?`Asimetria (≥2 graus) a: ${R.asi.map(r=>esc(nomMusc(r.id))).join(", ")}.`:"Patró simètric: cap múscul difereix ≥2 graus entre D i E.");
+  } else if(/per que|perque|primer|top|compatib|patro/.test(q) && top[0]){
+    const r=top[0]; out.push(`<b>${esc(curt(r.nom))}</b> encapçala amb ${r.compat}/100${d.concloent?"":" (no concloent: marge "+d.gap+")"}.`);
+    const ok=r.musc.filter(x=>x.acord===1&&x.pes>=2).slice(0,3), ko=r.musc.filter(x=>x.acord===0).slice(0,2);
+    if(ok.length) out.push("Músculs clau coincidents: "+ok.map(x=>`${esc(nomMusc(x.m))} ${ST_CA[x.esperat]} ${addF(cita(r.id,x.m))}`).join(" · "));
+    if(ko.length) out.push("En contra: "+ko.map(x=>`${esc(nomMusc(x.m))} (esperat ${ST_CA[x.esperat]}, grau ${x.grau}) ${addF(cita(r.id,x.m))}`).join(" · "));
+  } else {
+    out.push("Sense LLM, puc respondre preguntes que esmentin un <b>múscul</b> (p. ex. «sartori»), una <b>malaltia</b> (p. ex. «RYR1»), un <b>signe</b> (S1–S11) o: conservats, afectats, no avaluables, simetria, per què el primer.");
+  }
+  return {text:out, fonts, via:"Recuperació de cites (sense LLM)"};
+}
+
+/* Explicabilitat: aportació de cada múscul i signe a la compatibilitat (desglossament que envia el servidor) */
+const EXC={};
+function explica(dz){
+  const d=S.dades; if(!d) return null; const k=dz; if(EXC[k]&&EXC[k].d===d) return EXC[k];
+  const r=(d.totes||[]).find(x=>x.id===dz); if(!r) return null;   // desglossament calculat pel servidor
+  const disc=Object.fromEntries(F.muscles.map(m=>[m.id,m.discriminativeness]));
+  const rows=r.musc.map(x=>({k:x.m, m:x.m, nom:nomMusc(x.m), esperat:x.esperat, g:x.grau, a:x.acord, w:x.w, imp:x.pes, disc:disc[x.m], cel:F.cells.find(c=>c.disease===dz&&c.muscle===x.m)}))
+    .concat(r.signes.map(x=>({k:x.s, s:x.s, nom:nomSigne(x.s), esperat:x.esperat, obs:x.observat, a:x.acord, w:x.w, cel:F.sign_cells.find(c=>c.disease===dz&&c.sign===x.s)})));
+  const fora=r.fora.map(x=>({...x, nom:x.s?nomSigne(x.k):nomMusc(x.k)}));
+  const den=rows.reduce((t,r)=>t+r.w,0)||1, num=rows.reduce((t,r)=>t+r.w*r.a,0);
+  rows.forEach(r=>{ r.gu=100*r.w*r.a/den; r.pe=100*r.w*(1-r.a)/den; r.pes=100*r.w/den; });
+  const seg={ok:0,pg:0,pp:0,ko:0}; rows.forEach(r=>{ if(r.a===1) seg.ok+=r.gu; else if(r.a===0) seg.ko+=r.pe; else { seg.pg+=r.gu; seg.pp+=r.pe; } });
+  const dis=F.diseases.find(x=>x.id===dz);
+  return EXC[k]={d, num, den, id:dz, nom:dis?.label_ca||dz, curt:curt(dis?.label_ca||dz), rows, fora, seg, compat:seg.ok+seg.pg, by:Object.fromEntries(rows.map(r=>[r.k,r]))};
+}
+const SEGC={ok:"#2f8a50",pg:"#93c9a2",pp:"#efc36a",ko:"#cf5b4b"};
+const strip=(ex,big)=>`<div class="strip${big?" big":""}">${["ok","pg","pp","ko"].map(k=>ex.seg[k]>.05?`<i style="width:${ex.seg[k]}%;background:${SEGC[k]}" title="${({ok:"Coincideix",pg:"Parcial (punts guanyats)",pp:"Parcial (punts perduts)",ko:"En contra"})[k]}: ${fmt(Math.round(ex.seg[k]*10)/10)} punts"></i>`:"").join("")}</div>`;
+const skey=`<div class="skey"><span><i style="background:${SEGC.ok}"></i>coincideix</span><span><i style="background:${SEGC.pg}"></i>parcial</span><span><i style="background:${SEGC.pp}"></i>perdut per parcial</span><span><i style="background:${SEGC.ko}"></i>en contra</span></div>`;
+const p1=v=>fmt(Math.round(v*10)/10);
+function grPac(m){ const r=S.dades?.taula?.find(x=>x.id===m); const c=s=>{ const g=r?.[s]?.grau; return g===undefined?`<span class="g nd" title="${COSTAT[s]}: sense grau">–</span>`:`<span class="g ${g==="NA"?"na":"g"+g}${r[s].corregit?" cor":""}" title="${COSTAT[s]}">${g}</span>`; };
+  return `<span class="gp">${c("D")}${c("E")}</span>`; }
+const obsTxt=r=>r.s?`<span class="obs">${r.obs?"sí":"no"}</span>`:grPac(r.m);
+const espTxt=r=>r.s?(r.esperat==="yes"?"sí":"no"):(ST_CA[r.esperat]||r.esperat);
+function citaTip(r){ const c=r.cel, ref=F.refs.find(x=>x.id===c.ref); return `${ref?.cite||c.ref}${c.page?` · p. ${c.page}`:""}${c.quote?`\n«${c.quote}»`:""}`; }
+const marca=a=>a===1?`<b class="mk y">✓</b>`:a===0?`<b class="mk x">✗</b>`:`<b class="mk h">~</b>`;
+function filaEv(r,mode){ const pts=mode==="pro"?`<span class="pts y">+${p1(r.gu)}</span>`:r.a===.5?`<span class="pts h">−${p1(r.pe)}</span>`:`<span class="pts x">−${p1(r.pe)}</span>`;
+  return `<div class="ei"${r.m?` data-m="${r.m}"`:""} data-tip="${esc(citaTip(r))}">${marca(r.a)}<span class="en">${esc(r.nom)}${r.s&&EXPERIMENTALS.has(r.s)?'<span class="xp">exp.</span>':""}</span><span class="ee">esperat ${espTxt(r)}</span>${obsTxt(r)}${pts}</div>`; }
+function candidats(){ const d=S.dades, tot=S.totes||d.top||[]; const c=(d.top||[]).map(r=>r.id); if(S.patro&&!c.includes(S.patro)) c.push(S.patro); return c.map(id=>({id, rank:tot.findIndex(x=>x.id===id)+1, r:tot.find(x=>x.id===id)||d.top.find(x=>x.id===id)})); }
+function triaPatro(id){ S.patro=id; pintaTop(); pintaPatro(); if(S.vw==="dx") pintaPanell(); }
+const refCurta=id=>{ const r=F.refs.find(x=>x.id===id); if(!r) return id; const y=(String(r.cite).match(/\b(19|20)\d{2}\b/g)||[]).pop()||""; return `${String(r.cite).split(/[ ,]/)[0]} ${y}`.trim(); };
+/* Per què el grau dona ✓ / ~ / ✗: text de la regla aplicada */
+function regla(r){
+  if(r.s) return r.a?"= esperat":"≠ esperat";
+  const g=r.g;
+  if(r.esperat==="variable") return "variable → meitat";
+  if(r.esperat==="affected") return g>=2?`grau ${g} ≥ 2`:g===1?"grau 1: frontera":"grau 0: no afectat";
+  return g<=1?`grau ${g} ≤ 1`:g===2?"grau 2: frontera":`grau ${g} ≥ 3: afectat`; }
+const SIGDEF={S1:{r:"Detectat a la imatge: vora de greix al vast lateral amb el centre conservat",exp:1},S2:{r:"Detectat a la imatge: ombra central de greix al recte femoral",exp:1},S3:{r:"Detectat a la imatge: vora de greix entre soli i gastrocnemis",exp:1},
+  S4:{r:"Semitendinós ≥ el més afectat de semimembranós i bíceps + 1",m:["semitendinosus","semimembranosus","biceps_femoris_long_head","biceps_femoris_short_head"]},
+  S5:{r:"Sartori, gràcil, adductor llarg i semitendinós tots ≤ 1",m:["sartorius","gracilis","adductor_longus","semitendinosus"]},
+  S6:{r:"Gastrocnemi medial ≥ lateral + 2",m:["medial_gastrocnemius","lateral_gastrocnemius"]},
+  S7:{r:"Soli > el més afectat dels gastrocnemis",m:["soleus","medial_gastrocnemius","lateral_gastrocnemius"]},
+  S8:{r:"Adductor major ≥ adductor llarg + 2",m:["adductor_magnus","adductor_longus"]},
+  S9:{r:"Recte femoral ≤ 1 i els tres vastos ≥ 2",m:["rectus_femoris","vastus_lateralis","vastus_intermedius","vastus_medialis"]},
+  S10:{r:"Mitjana de gluti mitjà i menor > gluti major",m:["gluteus_medius","gluteus_minimus","gluteus_maximus"]},
+  S11:{r:"Sartori ≥ 2 i gràcil ≤ 1",m:["sartorius","gracilis"]}};
+function pitjorDe(m){ const v=S.dades?.comparador?.[m]; if(!v) return undefined; const x=[v.R,v.L].filter(a=>a!=="NA"&&a!=null); return x.length?Math.max(...x):"NA"; }
+/* Per què ha sortit: frases curtes amb els motius que més pesen */
+function frase(r){
+  if(r.s){ const e=r.esperat==="yes"; return r.a?`${nomSigne(r.s)}`:`${nomSigne(r.s)}: s'esperava ${e?"present":"absent"}`; }
+  const g=r.g, st=r.esperat;
+  if(r.a===1) return `${r.nom} ${st==="spared"?"conservat":"afectat"} (grau ${g})`;
+  if(r.a===0) return `${r.nom} hauria d'estar ${st==="spared"?"conservat":"afectat"} i té grau ${g}`;
+  return `${r.nom} a la frontera: grau ${g}, s'espera ${st==="spared"?"conservat":"afectat"}`; }
+function motius(A,rr){
+  const pro=A.rows.filter(r=>r.a===1).sort((a,b)=>b.gu-a.gu).slice(0,5);
+  const con=A.rows.filter(r=>r.a<1&&!(r.esperat==="variable")).sort((a,b)=>b.pe-a.pe).filter(r=>r.pe>=1).slice(0,4);
+  const nv=A.rows.filter(r=>r.esperat==="variable").length, nf=A.fora.filter(f=>!f.s).length;
+  const li=(r,c)=>`<li class="${c}"${r.m?` data-m="${r.m}"`:""} data-tip="${esc(citaTip(r))}">${marca(r.a)}<span>${esc(frase(r))}${r.s?' <span class="tg">signe</span>':""}</span><span class="pts ${c}">${c==="y"?"+"+p1(r.gu):"−"+p1(r.pe)}</span></li>`;
+  return `<div class="mot"><div class="mh"><span>Per què surt ${esc(A.curt)}</span><button class="ib info" id="bInfo" aria-pressed="${!!S.info}" title="Com es calcula la compatibilitat">i</button></div>
+    <ul>${pro.map(r=>li(r,"y")).join("")}${con.map(r=>li(r,r.a===0?"x":"h")).join("")||`<li class="none"><b class="mk" style="color:var(--faint)">–</b><span style="color:var(--mut)">Cap múscul ni signe en contra.</span><span></span></li>`}</ul>
+    <p class="mn">${fmt(A.num)} de ${fmt(A.den)} punts possibles${nv?` · ${nv} músculs amb patró variable compten la meitat`:""}${nf?` · ${nf} sense grau no compten`:""}</p></div>`; }
+function blocSignes(ex){
+  const sg=Object.keys(SIGDEF), rs=ex.rows.filter(r=>r.s), tg=rs.reduce((t,r)=>t+r.gu,0), tp=rs.reduce((t,r)=>t+r.pe,0);
+  const fila=k=>{ const D=SIGDEF[k], v=S.dades?.signes?.[k]?.valor, r=ex.by[k], sc=F.sign_cells.find(x=>x.disease===ex.id&&x.sign===k), esp=sc&&(sc.value==="yes"||sc.value==="no")?sc.value:null;
+    const vals=D.m?`<div class="sv">${D.m.map(m=>{ const g=pitjorDe(m); return `<span>${esc(nomMusc(m))} <span class="g ${g===undefined?"nd":g==="NA"?"na":"g"+g}">${g===undefined?"–":g}</span></span>`; }).join("")}</div>`:"";
+    const res=r?`${marca(r.a)}${r.a?`<span class="pts y">+${p1(r.gu)}</span>`:`<span class="pts x">−${p1(r.pe)}</span>`}`:`<span class="nc">${!esp?`${esc(ex.curt)} no el descriu`:"no calculable"}</span>`;
+    const ob=S.obert?.has(ex.id+"|"+k);
+    return `<tr class="sr${r?"":" off"}${ob?" ob":""}"${sc?` data-ob="${ex.id}|${k}"`:""}><td class="sk">${k}</td><td><div class="sn">${esc(nomSigne(k))}${EXPERIMENTALS.has(k)?'<span class="xp">experimental</span>':""}</div><div class="sr2">${D.r}</div>${vals}</td>
+      <td class="c">${v==null?'<span class="nc">—</span>':`<b>${v?"sí":"no"}</b>`}</td><td class="c">${esp?(esp==="yes"?"sí":"no"):'<span class="nc">—</span>'}</td><td class="c rs">${res}</td><td class="fn">${sc?`${esc(refCurta(sc.ref))}${sc.page?`, p. ${sc.page}`:""}`:""}</td></tr>`+
+      (ob&&sc?`<tr class="xq"><td></td><td colspan="5"><div class="qt">${sc.quote?`«${esc(sc.quote)}»`:"<i>Sense frase literal.</i>"}</div><div class="qm">${esc(F.refs.find(x=>x.id===sc.ref)?.cite||sc.ref)}${sc.page?` · pàgina ${sc.page}`:""}${sc.quote_verified?` · <span class="ver">frase verificada al PDF</span>`:""}</div></td></tr>`:""); };
+  return `<div class="ct" style="margin-top:16px;display:flex;justify-content:space-between"><span>Signes · ${esc(ex.curt)} <span class="note" style="font-weight:400">· cada signe pesa 3; clic per veure la cita</span></span><span class="num">${tg>.05?`<span class="pts y">+${p1(tg)}</span>`:""} ${tp>.05?`<span class="pts x">−${p1(tp)}</span>`:""}</span></div>
+    <table class="sgt"><thead><tr><th></th><th>Signe i com es calcula</th><th>Pacient</th><th>${esc(ex.curt)} espera</th><th>Resultat</th><th>Font</th></tr></thead><tbody>
+    ${sg.filter(k=>ex.by[k]).map(fila).join("")}${sg.filter(k=>!ex.by[k]).map(fila).join("")}</tbody></table>`;
+}
+const RES=a=>a===1?"coincideix":a===0?"en contra":"parcial";
+function filaX(r,ex){
+  const c=r.cel, ref=F.refs.find(x=>x.id===c.ref), ob=S.obert?.has(ex.id+"|"+r.k);
+  const tr=S.dades?.taula?.find(x=>x.id===r.m), ce=tr?.D?.key!==undefined?tr.D:tr?.E;
+  const pes=r.s?`<span title="Cada signe pesa 3">3</span>`:`<span title="Importància a la fitxa ${r.imp} × (0,5 + discriminació ${fmt(r.disc,2)}) = ${fmt(r.w,2)}">${fmt(r.w)}</span>`;
+  return `<tr class="xr r${String(r.a).replace(".","")}${ob?" ob":""}" data-ob="${ex.id}|${r.k}"><td>${marca(r.a)}</td><td class="n" title="${esc(r.nom)}">${esc(r.nom)}${r.s&&EXPERIMENTALS.has(r.s)?'<span class="xp">exp.</span>':""}</td>
+    <td>${r.s?(r.esperat==="yes"?"sí":"no"):`<span class="st ${r.esperat}">${ST_CA[r.esperat]}</span>`}</td><td>${r.s?`<span class="obs">${r.obs?"sí":"no"}</span>`:grPac(r.m)}</td>
+    <td class="rg">${regla(r)}</td><td class="num">${pes}</td>
+    <td class="num ef">${r.gu>.05?`<span class="pts y">+${p1(r.gu)}</span>`:""}${r.pe>.05?`<span class="pts ${r.a===0?"x":"h"}">−${p1(r.pe)}</span>`:""}</td>
+    <td class="fn" title="${esc(ref?.cite||c.ref)}">${esc(refCurta(c.ref))}${c.page?`, p. ${c.page}`:""}</td></tr>`+
+   (ob?`<tr class="xq"><td></td><td colspan="7"><div class="qt">${c.quote?`«${esc(c.quote)}»`:"<i>Sense frase literal a la fitxa.</i>"}</div>
+     <div class="qm">${esc(ref?.cite||c.ref)}${c.page?` · pàgina ${c.page}`:""}${c.quote_verified?` · <span class="ver">frase verificada al PDF</span>`:""}${ref?.n?` · n = ${esc(ref.n)}`:""}${c.note?` · ${esc(c.note)}`:""}</div>
+     ${ce?.key!==undefined?`<span class="lnk" data-veure="${r.m}">Veure aquest múscul a la imatge</span>`:""}</td></tr>`:"");
+}
+function pintaTop(){
+  const d=S.dades, box=$("top");
+  if(!d.top?.length){ box.innerHTML=`<p class="empty">Calen graus per comparar.</p>`; return; }
+  S.obert ||= new Set();
+  const tot=S.totes||d.top, sel=S.patro&&tot.some(r=>r.id===S.patro)?S.patro:tot[0].id, A=explica(sel), rank=tot.findIndex(r=>r.id===sel)+1, rr=tot.find(r=>r.id===sel);
+  let h=d.recalculat?`<p class="notice" style="border-left-color:var(--acc);background:var(--acc-bg);color:var(--ink)">Recalculat amb ${nCor(S.pac)} ${nCor(S.pac)===1?"grau corregit":"graus corregits"} pel metge. Els signes S4–S11 es recalculen; S1–S3 es mantenen. <span class="lnk" id="corUndo">Desfer les correccions</span></p>`:"";
+  /* columna dreta: tots els patrons, seleccionables */
+  const side=`<aside class="dxs"><div class="sh">Tots els patrons</div>${tot.map((r,i)=>{ const ex=explica(r.id); return `<button class="alt${r.id===sel?" on":""}" data-dz="${r.id}" title="${esc(r.nom)}"><span class="rk">${i+1}</span><span class="an">${esc(curt(r.nom))}${r.te_cas===false?'<span class="sc" title="Sense cas a la cohort">*</span>':""}</span><span class="av num">${fmt(r.compat)}</span>${strip(ex)}</button>`; }).join("")}
+    <p class="note" style="margin:8px 2px 0">${d.concloent?`El 1r supera el 2n per ${fmt(d.gap)} punts.`:`<b style="color:#8a5a00">No concloent</b>: el 1r i el 2n estan a ${fmt(d.gap)} punts (menys de 5).`}<br>* Sense cas a la cohort.</p></aside>`;
+  /* principal */
+  const [nm,...rest]=String(A.nom).split(" ("), mod=d.recalculat&&S.model[sel]!=null&&S.model[sel]!==rr?.compat?` <span class="mod" style="display:inline">model ${fmt(S.model[sel])}</span>`:"";
+  const n=k=>A.rows.filter(r=>r.a===k&&!r.s).length, ns=A.rows.filter(r=>r.s);
+  const grid=`<table class="rgl"><thead><tr><th>Literatura diu</th>${[0,1,2,3,4].map(g=>`<th>grau ${g}</th>`).join("")}</tr></thead><tbody>
+    <tr><td><span class="st spared">conservat</span></td>${[0,1,2,3,4].map(g=>{ const a=agree("spared",g); return `<td class="a${String(a).replace(".","")}">${marca(a)}</td>`; }).join("")}</tr>
+    <tr><td><span class="st affected">afectat</span></td>${[0,1,2,3,4].map(g=>{ const a=agree("affected",g); return `<td class="a${String(a).replace(".","")}">${marca(a)}</td>`; }).join("")}</tr>
+    <tr><td><span class="st variable">variable</span></td>${[0,1,2,3,4].map(()=>`<td class="a05">${marca(.5)}</td>`).join("")}</tr></tbody></table>`;
+  const grups=[[0,"En contra","resten tot el seu pes"],[.5,"Parcials","sumen la meitat del pes"],[1,"Coincideixen","sumen tot el pes"]];
+  const taula=`<table class="xt"><thead><tr><th></th><th>Múscul o signe</th><th>Literatura</th><th>Pacient D·E</th><th>Regla aplicada</th><th title="Pes dins d'aquesta fitxa">Pes</th><th title="Punts sobre 100 que aporta (+) o fa perdre (−)">Efecte</th><th>Font</th></tr></thead><tbody>
+    ${grups.map(([a,t,sub])=>{ const rs=A.rows.filter(r=>r.a===a&&!r.s).sort((x,y)=>y.w-x.w); if(!rs.length) return "";
+      const tg=rs.reduce((s,r)=>s+r.gu,0), tp=rs.reduce((s,r)=>s+r.pe,0);
+      return `<tr class="gh"><td colspan="6">${marca(a)} ${t} · ${rs.length} <span>${sub}</span></td><td class="num ef" colspan="2">${tg>.05?`<span class="pts y">+${p1(tg)}</span>`:""}${tp>.05?`<span class="pts ${a===0?"x":"h"}">−${p1(tp)}</span>`:""}</td></tr>`+rs.map(r=>filaX(r,A)).join(""); }).join("")}
+    ${A.fora.filter(f=>!f.s).length?`<tr class="gh"><td colspan="8"><span class="mk" style="color:var(--faint)">○</span> No compten · ${A.fora.filter(f=>!f.s).length} <span>sense grau (NA o no segmentat): no sumen ni resten</span></td></tr><tr><td></td><td colspan="7" class="fora">${A.fora.filter(f=>!f.s).map(f=>`<span title="${esc(f.motiu)}">${esc(f.nom)}</span>`).join(" · ")}</td></tr>`:""}
+    </tbody></table>`;
+  const refs={}; A.rows.forEach(r=>{ (refs[r.cel.ref] ||= {n:0,v:0}).n++; if(r.cel.quote_verified) refs[r.cel.ref].v++; });
+  const fonts=Object.entries(refs).sort((a,b)=>b[1].n-a[1].n).map(([id,o])=>{ const r=F.refs.find(x=>x.id===id); return `<li><b>${esc(refCurta(id))}</b> · ${o.n} ${o.n===1?"dada":"dades"}${o.v===o.n?" · frases verificades":""}<div>${esc(r?.cite||id)}${r?.n?` · n = ${esc(r.n)}`:""}</div></li>`; }).join("");
+  /* per què no el següent */
+  const alt=(sel===tot[0].id?tot[1]:tot[0])?.id, B=alt?explica(alt):null; let why="";
+  if(B){ const ks=new Set([...A.rows.map(r=>r.k),...B.rows.map(r=>r.k)]), dif=[...ks].map(k=>{ const a=A.by[k], b=B.by[k]; return {k,a,b,r:a||b,dv:(a?.gu||0)-(b?.gu||0)}; }).filter(x=>Math.abs(x.dv)>=.5&&x.a?.esperat!==x.b?.esperat);
+    const li=x=>`<li${x.r.m?` data-m="${x.r.m}"`:""}><b>${esc(x.r.nom)}</b> ${obsTxt(x.r)} — ${esc(A.curt)} espera <i>${x.a?espTxt(x.a):"no ho descriu"}</i>, ${esc(B.curt)} espera <i>${x.b?espTxt(x.b):"no ho descriu"}</i></li>`;
+    const pro=dif.filter(x=>x.dv>0).sort((a,b)=>b.dv-a.dv).slice(0,4), con=dif.filter(x=>x.dv<0).sort((a,b)=>a.dv-b.dv).slice(0,4), dd=A.compat-B.compat;
+    why=`<div class="why"><div class="wh"><span>Per què <b>${esc(A.curt)}</b> queda ${dd>=0?"per sobre de":"per sota de"} <b>${esc(B.curt)}</b> (${fmt(B.compat)})</span><span class="num">${dd>=0?"+":"−"}${p1(Math.abs(dd))} punts</span></div>
+      <div class="wc"><div><div class="wl">Afavoreix ${esc(A.curt)}</div><ul>${pro.map(li).join("")||"<li class='note'>Res rellevant.</li>"}</ul></div><div><div class="wl">Afavoreix ${esc(B.curt)}</div><ul>${con.map(li).join("")||"<li class='note'>Res rellevant.</li>"}</ul></div></div></div>`; }
+  const main=`<div class="dxm">
+    <div class="hero"><div class="hl"><span class="rkp">${rank}r de ${tot.length}</span><div class="hn">${esc(nm)}</div>${rest.length?`<div class="hs">${esc(rest.join(" (").replace(/\)$/,""))}</div>`:""}${rr?.te_cas===false?`<div class="hs">Sense cas a la cohort</div>`:""}</div>
+      <div class="hr"><div class="hv num">${fmt(rr?.compat)}<small>/100</small></div><div class="hsub">compatibilitat, no és probabilitat${mod}</div></div></div>
+    ${strip(A,true)}<div class="hcount"><span>${marca(1)}${n(1)} músculs coincideixen</span><span>${marca(.5)}${n(.5)} parcials</span><span>${marca(0)}${n(0)} en contra</span><span style="color:var(--faint)">○ ${A.fora.filter(f=>!f.s).length} músculs no compten</span><span>signes ${ns.filter(r=>r.a).length} de ${ns.length}</span></div>
+${motius(A,rr)}
+    <div class="calc" id="calcBox"${S.info?"":" hidden"}><div class="cl"><div class="ct">Com es calcula</div>
+        <div class="frm"><span class="fq"><b class="num">${fmt(A.num)}</b><small>punts obtinguts</small></span><span class="op">÷</span><span class="fq"><b class="num">${fmt(A.den)}</b><small>punts possibles</small></span><span class="op">=</span><span class="fq res"><b class="num">${fmt(rr?.compat)}</b><small>sobre 100</small></span></div>
+        <ol><li>Grau del pacient = el <b>pitjor</b> de dreta i esquerra.</li><li>Es compara amb el que diu la literatura per a ${esc(A.curt)} segons la taula.</li><li>Cada múscul té un <b>pes</b> = importància a la fitxa (1–3) × (0,5 + quant discrimina entre malalties). Cada signe pesa 3.</li><li>${marca(1)} suma tot el pes, ${marca(.5)} la meitat, ${marca(0)} res. Els músculs sense grau no compten.</li></ol></div>
+      <div class="cr">${grid}</div></div>
+    <details class="mdet" id="mdet"${S.detOpen?" open":""}><summary>Detall: ${A.rows.filter(r=>!r.s).length} músculs i ${ns.length} signes, amb regla, pes i cita</summary>
+    <div class="ct" style="margin-top:10px">Músculs · ${esc(A.curt)} <span class="note" style="font-weight:400">· clic en una fila per veure la cita</span></div>${taula}
+    ${blocSignes(A)}
+    <div class="ct" style="margin-top:14px">Fonts d'aquesta fitxa</div><ul class="fonts">${fonts}</ul></details></div>`;
+  /* matriu */
+  const cs=candidats(), exs=cs.map(c=>explica(c.id)), keys=[], seen=new Set();
+  for(const ex of exs) for(const r of ex.rows) if(!seen.has(r.k)){ seen.add(r.k); keys.push(r); }
+  const sc=r=>{ const as=exs.map(ex=>ex.by[r.k]?.a??null).filter(a=>a!==null); const w=Math.max(...exs.map(ex=>ex.by[r.k]?.pes||0)); return as.length<2?0:(Math.max(...as)-Math.min(...as))*w; };
+  keys.forEach(r=>r.sc=sc(r)); keys.sort((a,b)=>b.sc-a.sc||a.nom.localeCompare(b.nom));
+  const cell=(ex,k)=>{ const r=ex.by[k]; if(r) return `<td class="a${String(r.a).replace(".","")}" data-tip="${esc(citaTip(r))}">${espTxt(r)}</td>`; return `<td class="an">—</td>`; };
+  const mx=S.mxTot, vis=keys.filter(r=>mx||r.sc>0);
+  const matriu=`<details class="mxw" id="mxd"${S.mxOpen?" open":""}><summary class="dh"><span>Comparar amb els altres candidats</span><label class="chk"><input type="checkbox" id="mxTot"${mx?" checked":""}> Mostrar també les coincidents (${keys.length-keys.filter(r=>r.sc>0).length})</label></summary>
+    <table class="mxt"><thead><tr><th>Múscul o signe</th><th>Pacient</th>${exs.map(ex=>`<th class="${ex.id===sel?"on":""}" data-dz="${ex.id}" title="${esc(ex.nom)}">${esc(ex.curt)}</th>`).join("")}</tr></thead>
+    <tbody>${vis.map(r=>`<tr${r.m?` data-m="${r.m}"`:""}><td class="n">${esc(r.nom)}</td><td>${r.s?`<span class="obs">${S.dades.signes?.[r.s]?.valor==null?"—":S.dades.signes[r.s].valor?"sí":"no"}</span>`:grPac(r.m)}</td>${exs.map(ex=>cell(ex,r.k)).join("")}</tr>`).join("")||`<tr><td colspan="${exs.length+2}" class="note">Els candidats coincideixen en tot.</td></tr>`}</tbody></table>
+    <div class="skey"><span><i style="background:#dcefe2"></i>coincideix amb el pacient</span><span><i style="background:#fbecc8"></i>parcial</span><span><i style="background:#f6d5cf"></i>en contra</span><span><i style="background:#f3f4f6"></i>no compta</span></div></details>`;
+  box.innerHTML=h+`<div class="dxl">${main}${side}</div>`+matriu;
+  box.querySelectorAll("[data-dz]").forEach(b=>b.onclick=()=>triaPatro(b.dataset.dz));
+  box.querySelectorAll("[data-ob]").forEach(b=>b.onclick=()=>{ const k=b.dataset.ob; S.obert.has(k)?S.obert.delete(k):S.obert.add(k); S.detOpen=true; pintaTop(); });
+  const veure=m=>{ const r=d.taula?.find(x=>x.id===m); const c=r?.D?.key!==undefined?r.D:r?.E; if(c?.key!==undefined) anarA(c.key,c.z); };
+  box.querySelectorAll("[data-veure]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); veure(b.dataset.veure); });
+  box.querySelectorAll("[data-m]").forEach(b=>{ b.style.cursor="pointer"; b.onclick=()=>veure(b.dataset.m); });
+  if($("mxTot")) $("mxTot").onchange=e=>{ S.mxTot=e.target.checked; S.mxOpen=true; pintaTop(); };
+  if($("mxTot")) $("mxTot").onclick=e=>e.stopPropagation();
+  $("mxd")?.addEventListener("toggle",e=>S.mxOpen=e.target.open); $("mdet")?.addEventListener("toggle",e=>S.detOpen=e.target.open);
+  if($("bInfo")) $("bInfo").onclick=()=>{ S.info=!S.info; $("calcBox").hidden=!S.info; $("bInfo").setAttribute("aria-pressed",S.info); };
+  if($("corUndo")) $("corUndo").onclick=()=>{ delete S.cor[S.pac]; recalcula(); };
+}
+/* Resum narratiu (redacció automàtica a partir dels graus; sense LLM, determinista) */
+const COMPS=[["Pelvis",[["glutis",["gluteus_maximus","gluteus_medius","gluteus_minimus","tensor_fasciae_latae"]],["flexor de maluc",["iliacus"]]]],
+  ["Cuixa",[["anterior",["vastus_lateralis","vastus_intermedius","vastus_medialis","rectus_femoris","sartorius"]],["medial",["adductor_magnus","adductor_longus","adductor_brevis","gracilis"]],["posterior",["semimembranosus","semitendinosus","biceps_femoris_long_head","biceps_femoris_short_head"]]]],
+  ["Cama",[["anterior i lateral",["tibialis_anterior","extensor_digitorum_longus","peroneus_longus"]],["posterior superficial",["medial_gastrocnemius","lateral_gastrocnemius","soleus"]],["posterior profund",["tibialis_posterior","flexor_digitorum_longus","flexor_hallucis_longus","popliteus"]]]]];
+const llistaCa=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" i "+a.at(-1);
+function pintaResum(){
+  const d=S.dades, R=resumCas(d), box=$("resum"); $("dxPac").innerHTML=d?.pacient?`Pacient <b>${esc(d.pacient)}</b>`:"";
+  if(!d.taula?.length){ box.innerHTML=`<p class="empty">Sense graus encara.</p>`; return; }
+  const pit=m=>{ const r=d.taula.find(x=>x.id===m); if(!r) return undefined; const g=["D","E"].map(c=>r[c]?.grau).filter(g=>g!==undefined&&g!=="NA"); return g.length?Math.max(...g):(["D","E"].some(c=>r[c]?.grau==="NA")?"NA":undefined); };
+  const ch=(m,g)=>`<span class="mlink rc" data-id="${m}" title="Veure a la imatge">${g!==undefined&&g!=="NA"?`<i class="g g${g}">${g}</i>`:""}${esc(nomMusc(m))}</span>`;
+  const mit=R.mitj, regs=Object.entries(mit).sort((a,b)=>b[1]-a[1]);
+  const ordre=["Pelvis","Cuixa","Cama"].filter(k=>mit[k]!=null), vals=ordre.map(k=>mit[k]);
+  const grad=vals.length>=2&&vals.every((v,i)=>!i||v<=vals[i-1]+.05)&&vals[0]-vals.at(-1)>=.5?"amb un gradient proximal-distal":vals.length>=2&&vals.every((v,i)=>!i||v>=vals[i-1]-.05)&&vals.at(-1)-vals[0]>=.5?"de predomini distal":"";
+  const P=[];
+  P.push(`Afectació <b>${R.asi.length?"asimètrica":"simètrica"}</b>${regs.length?` de predomini <b>${regs[0][0].toLowerCase()}</b> (grau mitjà ${fmt(regs[0][1])})`:""}${grad?`, ${grad}`:""}${regs.length>1?`; ${regs.slice(1).map(([k,v])=>`${k.toLowerCase()} ${fmt(v)}`).join(", ")}`:""}.`+
+    (R.asi.length?` Diferència entre costats de 2 graus o més a ${llistaCa(R.asi.map(r=>`${ch(r.id)} (D ${r.D.grau} / E ${r.E.grau})`))}.`:""));
+  const row=(m,g)=>{ const na=g==="NA", gg=na||g===undefined?"":g; return `<li class="mlink rm${!na&&g!==undefined&&g<=1?" ok":""}${na?" na":""}" data-id="${m}" title="Veure a la imatge"><i class="g${gg!==""?" g"+gg:""}">${na?"NA":gg}</i><span>${esc(nomMusc(m))}</span></li>`; };
+  const cols=COMPS.map(([reg,cs])=>{ const v=mit[reg];
+    const body=cs.map(([nom,ms])=>{ const l=ms.map(m=>[m,pit(m)]).filter(([,g])=>g!==undefined); if(!l.length) return "";
+      l.sort((a,b)=>(b[1]==="NA"?5:b[1])-(a[1]==="NA"?5:a[1]));
+      const af=l.filter(([,g])=>g==="NA"||g>=2).length, est=af===l.length?"afectat":af?"mixt":"conservat";
+      return `<div class="cp"><h5>${nom[0].toUpperCase()+nom.slice(1)}<span class="st ${est}">${est}</span></h5><ul>${l.map(([m,g])=>row(m,g)).join("")}</ul></div>`; }).join("");
+    return `<section class="rcol"><header><span>${reg}</span><b title="Grau mitjà de la regió" style="background:${v==null?"#eef0f3":GCOL[Math.min(4,Math.round(v))]}">${v==null?"–":fmt(v)}</b></header>${body||`<p class="empty">Sense dades.</p>`}</section>`; }).join("");
+  const F2=[];
+  const sp=Object.entries(d.signes||{}).filter(([,v])=>v.valor===true).map(([k])=>`<span class="sgn" title="${k}${EXPERIMENTALS.has(k)?" · experimental":""}">${esc(nomSigne(k))}</span>`);
+  if(sp.length) F2.push(["Signes",sp.join("")]);
+  if(R.na.length) F2.push(["No avaluables",`${R.na.map(x=>`<span class="mlink rl" data-id="${x.id}">${esc(nomMusc(x.id))}</span>`).join(", ")} <span class="mt">· no es consideren conservats</span>`]);
+  const t0=d.top?.[0], t1=d.top?.[1];
+  if(t0) F2.push(["Orientació",`<b>${esc(curt(t0.nom))}</b> ${fmt(t0.compat)}${t1?` <span class="mt">· següent ${esc(curt(t1.nom))} ${fmt(t1.compat)}</span>`:""}${d.concloent?"":` <span class="nc2">No concloent (&lt;5 punts)</span>`}`]);
+  box.innerHTML=`<div class="rh"><span>Resum del cas</span><span class="rs" title="Generat automàticament a partir dels graus i signes, sense LLM">automàtic</span></div>
+    <p class="lead">${P[0]}</p><div class="rgrid">${cols}</div>${F2.length?`<div class="rfoot">${F2.map(([k,v])=>`<div><span class="k">${k}</span><span class="v">${v}</span></div>`).join("")}</div>`:""}`;
+  box.querySelectorAll(".mlink").forEach(b=>b.onclick=()=>{ const r=d.taula.find(x=>x.id===b.dataset.id); const c=r?.D?.key!==undefined?r.D:r?.E; if(c?.key!==undefined) anarA(c.key,c.z); });
+}
+function pintaSugg(){
+  const t=S.dades?.top?.[0]; const s=[`Per què ${t?curt(t.nom).split(/[ /]/)[0]:"el primer"}?`,"Músculs conservats","Què diu la literatura del sartori?","No avaluables"];
+  $("sugg").innerHTML=s.map(x=>`<button type="button">${esc(x)}</button>`).join("");
+  $("sugg").querySelectorAll("button").forEach(b=>b.onclick=()=>{ $("askI").value=b.textContent; $("askF").requestSubmit(); });
+}
+$("askF").addEventListener("submit",async e=>{
+  e.preventDefault(); const q=$("askI").value.trim(); if(!q) return; $("askI").value=""; obreXat(true);
+  const chat=$("chat"), qd=document.createElement("div"), a=document.createElement("div"); qd.className="q"; qd.textContent=q; a.className="a"; a.innerHTML=`<p class="via">…</p>`;
+  chat.append(qd,a); const lg=$("flog"); lg.scrollTop=lg.scrollHeight;
+  if(!S.dades){ a.innerHTML=`<p>Cal obrir un pacient amb graus.</p>`; return; }
+  const ctx={pacient:S.dades.pacient, taula:S.dades.taula, top:S.dades.top, signes:S.dades.signes, concloent:S.dades.concloent, resum:resumCas(S.dades), dades:S.dades};
+  const r=await preguntarLLM(ctx,q);
+  a.innerHTML=r.text.map(p=>`<p>${p}</p>`).join("")+r.fonts.map((f,i)=>`<div class="cite">[${i+1}] «${esc(f.quote)}»<small>${esc(f.ref)}, p. ${esc(f.pag)}</small></div>`).join("")+`<div class="via">${esc(r.via)}</div>`;
+  qd.scrollIntoView({block:"start"});
+});
+function pintaSignatura(){ if(!$("sign")) return;
+  const box=$("sign"), p=S.pac, sg=S.signats[p], cr=Object.entries(S.cor[p]||{}).flatMap(([id,o])=>Object.entries(o).map(([c,g])=>({id,c,g,m:S.dades0?.taula?.find(x=>x.id===id)?.[c]?.grau})));
+  const llista=cr.length?`<div class="note" style="margin:0 0 4px">Graus corregits respecte al model:</div><ul class="cors">${cr.map(x=>`<li>${esc(nomMusc(x.id))} ${x.c}: ${x.m??"–"} → <b>${x.g}</b></li>`).join("")}</ul>`:"";
+  const avis=S.avisSig?`<p class="notice">La validació anterior s'ha retirat perquè s'han canviat graus després de validar.</p>`:"";
+  if(sg){ box.innerHTML=`${llista}${S.impr[p]?`<p><b>Impressió:</b> ${esc(S.impr[p])}</p>`:""}<p class="signed">Validat per <b>${esc(sg.nom)}</b>, ${esc(sg.data)}.</p><div><span class="lnk" id="sgUndo">Desfer la validació</span></div>`;
+    $("sgUndo").onclick=()=>{ delete S.signats[p]; pintaSignatura(); $("llista").dataset.sig=""; pintaLlista(); }; return; }
+  box.innerHTML=`${avis}${llista}<textarea class="inp" id="sgImp" placeholder="Impressió del metge (opcional, surt a l'informe)" aria-label="Impressió del metge">${esc(S.impr[p]||"")}</textarea>
+    <input class="inp" type="text" id="sgNom" placeholder="Nom del metge responsable" aria-label="Nom del metge" value="${esc(S.nomMetge||"")}">
+    <label><input type="checkbox" id="sgOk"> He revisat les imatges, els graus${cr.length?" (amb les meves correccions)":""} i les cites. El resultat és orientatiu i no substitueix el judici clínic.</label>
+    <div><button class="btn pri" id="sgBtn" disabled>Validar</button></div>`;
+  const upd=()=>$("sgBtn").disabled=!($("sgNom").value.trim()&&$("sgOk").checked&&S.dades);
+  $("sgImp").oninput=e=>S.impr[p]=e.target.value; $("sgNom").oninput=()=>{ S.nomMetge=$("sgNom").value; upd(); }; $("sgOk").onchange=upd;
+  $("sgBtn").onclick=()=>{ S.signats[p]={nom:$("sgNom").value.trim(), data:new Date().toLocaleString("ca-ES")}; S.avisSig=false; pintaSignatura(); $("llista").dataset.sig=""; pintaLlista(); };
+}
+
+function obreXat(on){ $("fbody").hidden=!on; $("bChat").setAttribute("aria-expanded",!!on); if(on) setTimeout(()=>$("askI").focus(),0); }
+$("bChat").onclick=()=>obreXat($("fbody").hidden);
+$("bChatMin").onclick=()=>obreXat(false);
+
+
+/* Vistes */
+function vista(v){
+  S.vw=v; $("vwImg").hidden=v!=="img"; $("vwDx").hidden=v!=="dx"; $("tools").hidden=v!=="img"; $("app").classList.toggle("dxv",v==="dx"); $("bPanel").hidden=v==="dx";
+  document.querySelectorAll(".nav a[data-vw]").forEach(a=>a.setAttribute("aria-current",a.dataset.vw===v?"page":"false"));
+  pintaTabs(); if(v==="img") requestAnimationFrame(()=>VPS.forEach(ajusta));
+  pintaPanell();
+}
+document.querySelectorAll(".nav a[data-vw]").forEach(a=>a.onclick=()=>vista(a.dataset.vw));
+
+/* Informe imprimible (vista prèvia + window.print; res es desa a disc) */
+async function exportar(){
+  const d=S.dades; if(!d) return; $("informe").innerHTML="<p>Preparant l'informe… (el LLM local pot trigar uns segons)</p>"; $("prev").classList.add("on");
+  let B; try{ B=await API.informe(S.pac, S.cor[S.pac]||{}); }catch(err){ $("informe").innerHTML=`<p>No s'ha pogut preparar l'informe. ${esc(err.message)}</p>`; return; }
+  let img=""; if(cur){ const v=VPS[0], c=document.createElement("canvas"); c.width=cur.w*2+8; c.height=cur.h; const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height);
+    VPS.forEach((v,i)=>{ x.drawImage(v.base,i*(cur.w+8),0); x.drawImage(v.ov,i*(cur.w+8),0); }); img=c.toDataURL("image/png"); }
+  const sg=S.signats[S.pac], cors=Object.entries(S.cor[S.pac]||{}).flatMap(([id,o])=>Object.entries(o).map(([c,g])=>`${esc(nomMusc(id))} ${c}: ${S.dades0?.taula?.find(x=>x.id===id)?.[c]?.grau??"–"} → ${g}`));
+  const R=resumCas(d), e=S.pila[S.g], inf=e&&S.infos[e.k];
+  const cl=c=>(!c?"–":c.grau==="NA"?`NA${c.grau_compartiment!==undefined&&!c.corregit?" ("+c.grau_compartiment+")":""}`:`<span class="g g${c.grau}${c.estable===false&&!c.corregit?" u":""}">${c.grau}</span>`)+(c?.corregit?" *":"");
+  const rows=new Map(d.taula.map(r=>[r.id,r])); let rg=null, gt="";
+  for(const m of F.muscles){ const r=rows.get(m.id); if(!r) continue; const reg=REGIO[m.region]; if(reg!==rg){ rg=reg; gt+=`<tr><td colspan="3"><b>${reg}</b></td></tr>`; } gt+=`<tr><td>${esc(m.ca)}</td><td>${cl(r.D)}</td><td>${cl(r.E)}</td></tr>`; }
+  const top=(d.top||[]).map((r,i)=>`<div style="margin:6px 0"><b>${i+1}. ${esc(r.nom)}</b> · ${fmt(r.compat)} / 100<div class="bar"><i style="width:${r.compat}%"></i></div></div>`).join("");
+  const cites=(d.top?.[0]?.musc||[]).filter(x=>x.acord===1&&x.pes>=3).slice(0,4).map(x=>{ const c=cita(d.top[0].id,x.m); return c?`<p style="margin:4px 0;font-size:12px">${esc(nomMusc(x.m))}: «${esc(c.quote)}» <i>${esc(c.ref)}, p. ${c.pag}</i></p>`:""; }).join("");
+  $("informe").innerHTML=`<div class="hd"><div><h1>MuscleDecode</h1><div>Informe de suport · prediagnòstic orientatiu, no és un diagnòstic</div></div>
+      <div style="text-align:right">Pacient <b>${esc(d.pacient)}</b><br>${new Date().toLocaleString("ca-ES")}<br>${esc(S.estat?.model||"")}</div></div>
+    <h2>Tall de referència · segmentació i greix</h2>${img?`<img src="${img}" alt="Tall axial">`:""}<div style="font-size:11.5px;color:#555">${inf?`${esc(inf.nom)} · tall ${e.z+1} · z ${fmt(inf.z_mm[e.z])} mm · `:""}dreta del pacient a l'esquerra</div>
+    <h2>Patró muscular · pacient i ${S.patro?esc(curt(F.diseases.find(x=>x.id===S.patro)?.label_ca||S.patro))+" esperat":"patró"}</h2><div class="pic" id="infPic" style="max-width:480px"></div>
+    <div class="two"><div><h2>Grau Mercuri (D / E)</h2><table>${gt}</table>${cors.length?`<p style="font-size:11.5px">* Corregit pel metge: ${cors.join("; ")}. La compatibilitat s'ha recalculat amb aquests graus.</p>`:""}</div>
+      <div><h2>Prediagnòstic orientatiu</h2><p style="font-size:12px;color:#555;margin:0">Compatibilitat 0–100, no és una probabilitat.</p>${d.concloent?"":`<p>No concloent: marge de ${fmt(d.gap)} punts.</p>`}${top}${cites}
+      <h2>Resum de les troballes</h2><p>${esc(B.resum)}</p><p>Afectats (≥2): ${esc(B.afectats)}.</p><p>Conservats (≤1): ${esc(B.conservats)}.</p>
+      <p>No avaluables: ${esc(B.no_avaluables)}.</p><p>Simetria: ${R.asi.length?"asimètric":"simètric"}.</p>
+      <h2>Interpretació del patró</h2><p>${esc(B.interpretacio)}</p>${B.fonts.length?`<p style="font-size:11px">${B.fonts.map((f,i)=>`[${i+1}] ${esc(f.ref)}, p. ${esc(f.pag)}`).join(" · ")}</p>`:""}
+      ${S.impr[S.pac]?`<h2>Impressió del metge</h2><p>${esc(S.impr[S.pac])}</p>`:""}</div></div>
+    <div class="disc">Limitacions: ${B.limitacions.map(esc).join(" ")} Eina de suport per a especialistes.</div>
+    <div class="sigbox">${sg?`Validat per <b>${esc(sg.nom)}</b>, ${esc(sg.data)}.`:"Revisat i validat per (nom, signatura i data):"}</div>`;
+  muntaPic($("infPic"),[colPac(),...(S.patro?[colEsp(S.patro)]:[])],S.patro);
+  $("prev").classList.add("on"); $("bPrint").focus();
+}
+function tancaInforme(){ $("prev").classList.remove("on"); $("informe").innerHTML=""; }
+$("navInf").onclick=exportar; $("bPrint").onclick=()=>{ try{ window.print(); }catch(_){} }; $("bPrevX").onclick=tancaInforme;
+
+/* Diàlegs, popovers, tooltips, teclat */
+$("bHelp").onclick=()=>$("mHelp").classList.add("on");
+document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{ if(e.target===m||e.target.matches("[data-close]")) m.classList.remove("on"); }));
+$("bEstat").onclick=e=>{ e.stopPropagation(); const p=$("pEstat"); p.hidden=!p.hidden; if(!p.hidden){ const r=$("bEstat").getBoundingClientRect(); p.style.left=r.left+"px"; p.style.top=(r.top-p.offsetHeight-8)+"px"; } };
+document.addEventListener("click",e=>{ if(!e.target.closest(".pop")) document.querySelectorAll(".pop").forEach(p=>p.hidden=true); });
+function obrePop(id,btn,dalt){ const p=$(id), era=p.hidden; document.querySelectorAll(".pop").forEach(x=>x.hidden=true); if(!era) return; p.hidden=false;
+  const r=btn.getBoundingClientRect(); p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,r.left))+"px"; p.style.top=(r.bottom+6)+"px"; }
+document.querySelectorAll(".chip[data-pane]").forEach(c=>c.onclick=()=>mostraPane(c.dataset.pane,S.cru||!S.show[c.dataset.pane]));
+document.querySelectorAll(".chip[data-lay]").forEach(c=>c.onclick=()=>{ const k=c.dataset.lay; S.lay[k]=!S.lay[k]; syncTools(); dibuixa(); });
+$("bNu").onclick=()=>{ if(S.cru) return mostraPane("seg",true); S.nu=!S.nu; syncTools(); dibuixa(); };
+$("bSel").onclick=()=>selecciona([],false);
+$("opI").oninput=e=>{ S.op[S.focus]=+e.target.value/100; dibuixa(); };
+document.querySelectorAll(".chip[data-eina]").forEach(c=>c.onclick=()=>{ S.eina=c.dataset.eina; syncTools(); });
+function toggleSide(){ const on=$("app").classList.toggle("noside"); $("bSide").setAttribute("aria-pressed",!on); }
+function togglePanell(){ const on=$("app").classList.toggle("nopanel"); $("bPanel").setAttribute("aria-pressed",!on); }
+$("bSide").onclick=toggleSide; $("bSideIn").onclick=toggleSide; $("bPanel").onclick=togglePanell;
+const tip=$("tip");
+function mostraTip(el,x,y){ const t=el.dataset.tip; if(!t) return; const [cap,...q]=t.split("\n«");
+  tip.innerHTML=esc(cap)+(q.length?`<q>«${esc(q.join("\n«"))}</q>`:""); tip.style.display="block";
+  const r=tip.getBoundingClientRect(); tip.style.left=Math.min(innerWidth-r.width-10,x+14)+"px"; tip.style.top=Math.min(innerHeight-r.height-10,y+14)+"px"; }
+document.addEventListener("mouseover",e=>{ const el=e.target.closest?.("[data-tip]"); if(el) mostraTip(el,e.clientX,e.clientY); else tip.style.display="none"; });
+document.addEventListener("mousemove",e=>{ if(tip.style.display==="block"){ const el=e.target.closest?.("[data-tip]"); if(el) mostraTip(el,e.clientX,e.clientY); } });
+document.addEventListener("focusin",e=>{ const el=e.target.closest?.("[data-tip]"); if(el){ const r=el.getBoundingClientRect(); mostraTip(el,r.left,r.bottom); } else tip.style.display="none"; });
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&S.sel.size&&!document.querySelector(".modal.on")&&!$("prev").classList.contains("on")&&[...document.querySelectorAll(".pop")].every(p=>p.hidden)){ selecciona([],false); return; }
+  if(e.key==="Escape"){ document.querySelectorAll(".modal.on").forEach(m=>m.classList.remove("on")); tancaInforme(); document.querySelectorAll(".pop").forEach(p=>p.hidden=true); obreXat(false); tip.style.display="none"; return; }
+  const t=e.target; if((t.tagName==="INPUT"&&t.type!=="range"&&t.type!=="checkbox")||t.tagName==="SELECT"||t.tagName==="TEXTAREA") return;
+  if(e.ctrlKey||e.metaKey||e.altKey) return; const k=e.key;
+  if(k==="?"){ $("mHelp").classList.add("on"); return; }
+  if(document.querySelector(".modal.on")||$("prev").classList.contains("on")) return;
+  if(k==="/"){ obreXat(true); e.preventDefault(); return; }
+  if(k==="b"||k==="B"){ toggleSide(); return; } if(k==="i"||k==="I"){ togglePanell(); return; }
+  if(S.vw!=="img") return;
+  if(k==="ArrowUp"||k==="ArrowLeft"){ vesA(S.g-1); e.preventDefault(); }
+  else if(k==="ArrowDown"||k==="ArrowRight"){ vesA(S.g+1); e.preventDefault(); }
+  else if(k==="PageUp"){ vesA(S.g-10); e.preventDefault(); } else if(k==="PageDown"){ vesA(S.g+10); e.preventDefault(); }
+  else if(k==="Home") vesA(0); else if(k==="End") vesA(S.pila.length-1);
+  else if(k==="1") enfoca("seg"); else if(k==="2") enfoca("ff");
+  else if(k==="v"||k==="V"){ S.eina="sel"; syncTools(); } else if(k==="w"||k==="W"){ S.eina="wl"; syncTools(); } else if(k==="m"||k==="M"){ S.eina="pan"; syncTools(); } else if(k==="r"||k==="R"){ S.eina="regle"; syncTools(); }
+  else if(k==="0") restableixVista(); else if(k==="Delete"||k==="Backspace"){ esborraMides(); e.preventDefault(); }
+  else if((k==="h"||k==="H")&&!e.ctrlKey&&!e.metaKey){ if(S.cru) mostraPane("seg",true); else { S.nu=!S.nu; syncTools(); dibuixa(); } }
+  else if("ckCK".includes(k)&&k.length===1){ const K=k.toUpperCase(); S.lay[K]=!S.lay[K]; dibuixa(); syncTools(); }
+  else if(k==="["||k==="]"){ const f=S.focus; S.op[f]=Math.max(0,Math.min(1,S.op[f]+(k==="]"?.1:-.1))); dibuixa(); syncTools(); }
+  else if(k==="a"||k==="A") properaAlerta();
+  else if(k==="p"||k==="P"){ if(S.pac) obrePacient(S.pac); }
+});
+
+
+
+(async()=>{
+  try{ F=await API.fitxes(); }catch(_){ setTimeout(()=>location.reload(),3000); return; }   // sense servidor: reintenta
+  pintaSignatura(); disposa(); syncTools(); syncWL(); pintaPanell();
+  poll();
+})();
+</script>
+</body>
+</html>
