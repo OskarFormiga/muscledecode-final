@@ -77,7 +77,8 @@ python -m muscledecode.ui C:\path\to\cases --musclemap ..\MuscleMap --papers "C:
 Then open **http://127.0.0.1:8765/** in the browser of that same PC.
 
 - It reads every case of the folder, indexes the papers (~25 s) and segments the series one by one; each case appears in the side bar when it is done. Start it **before** the demo: on the RTX 4060 expect a few minutes per case.
-- Cases are shown as «Cas 01», «Cas 02»… in alphabetical order of the folders, so the disease names never appear on screen.
-- The server listens only on 127.0.0.1, keeps everything in memory and writes nothing to disk. Close it with Ctrl+C.
+- Cases are shown as «Cas 01», «Cas 02»… in alphabetical order of the folders, so the disease names never appear on screen. With `--names` each case is shown with its folder name instead (for example «DMD»): this shows the answer next to the ranking.
+- The **+** button next to «Pacients» uploads another case: pick its DICOM folder, give it a name, and it is processed in the background and appears in the list.
+- The server listens only on 127.0.0.1 and keeps everything in memory. An uploaded case is written to a temporary folder only while it is read, then deleted. Close it with Ctrl+C.
 - Without `--llm` the chat answers with the sheets' quotes and the report keeps the gaps «[A completar per l'especialista]». Without `--papers` the LLM writes without passages from the papers.
 - If the port is in use (for example an old viewer still running), add `--port 8770`.

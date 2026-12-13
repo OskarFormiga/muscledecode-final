@@ -1,13 +1,16 @@
 """§6 Local viewer: a small HTTP server on 127.0.0.1 that serves visor.html and the pipeline outputs.
 
-Usage:  python -m muscledecode.ui <cases folder> --musclemap <MuscleMap clone> [--papers <PDF folder>] [--llm] [--port 8765]
+Usage:  python -m muscledecode.ui <cases folder> --musclemap <MuscleMap clone> [--papers <PDF folder>] [--llm]
+        [--names] [--port 8765]
 
-Nothing is written to disk and nothing is reachable from another computer.
+Nothing is reachable from another computer. An uploaded case is written to a temporary folder only
+while it is read, then deleted.
 """
 
 import argparse
 import json
 import re
+import tempfile
 import urllib.parse
 from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -20,6 +23,8 @@ from muscledecode.ui.cases import Cases
 
 VISOR = Path(__file__).with_name("visor.html")
 MAX_BODY = 64 * 1024
+MAX_FILE = 64 * 1024 * 1024                   # one DICOM file of an uploaded case
+MAX_FILES = 5000
 LOOPBACK = ("127.0.0.1", "localhost")
 
 
@@ -29,6 +34,7 @@ class App:
     def __init__(self, cases, llm=None):
         self.cases, self.llm, self.sheets = cases, llm, load_sheets()
         self.reports = {}                     # (patient, corrections) → report: the LLM is slow, ask it once
+        self.uploads = {}                     # upload id → {index: bytes}, until the viewer says it is complete
 
     def patient(self, pid, graded=True):
         """A processed case; with graded=False also a view-only one (image and segmentation only)."""
@@ -95,7 +101,27 @@ class Handler(BaseHTTPRequestHandler):
              and views.patient_view(p, app.sheets, self._body().get("correccions"))),
             (r"/api/m/informe/([\w ]+)", self._report),
             (r"/api/m/llm", self._chat),
+            (r"/api/pujar/(\w{1,40})/(\d{1,5})", self._upload_file),
+            (r"/api/pujar/(\w{1,40})/fi", self._upload_end),
         ])
+
+    def _upload_file(self, uid, index):
+        size = int(self.headers.get("Content-Length") or 0)
+        files = self.app.uploads.setdefault(uid, {})
+        if size > MAX_FILE or len(files) >= MAX_FILES:
+            raise ValueError("file too large or too many files")
+        files[int(index)] = self.rfile.read(size)
+        return {"ok": True}
+
+    def _upload_end(self, uid):
+        name = str(self._body().get("nom", ""))[:60]
+        files = self.app.uploads.pop(uid, None)
+        if not files:
+            return None
+        folder = Path(tempfile.mkdtemp(prefix="muscledecode-"))
+        for index, data in files.items():
+            (folder / f"{index:05d}.dcm").write_bytes(data)
+        return {"pacient": self.app.cases.add(folder, name)}
 
     def _body(self):
         size = int(self.headers.get("Content-Length") or 0)
@@ -156,11 +182,13 @@ def main(argv=None):
     parser.add_argument("--musclemap", required=True, type=Path)
     parser.add_argument("--papers", type=Path, help="folder with the papers (one subfolder per disease)")
     parser.add_argument("--llm", action="store_true", help=f"report paragraphs and chat with Ollama ({DEFAULT_MODEL})")
+    parser.add_argument("--names", action="store_true",
+                        help="show each case's folder name (often the disease) instead of Cas 01, Cas 02…")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args(argv)
 
     library = partial(build_library, args.papers, load_sheets()) if args.papers else None
-    cases = Cases(args.cases, MuscleMapSegmenter(args.musclemap), library)
+    cases = Cases(args.cases, MuscleMapSegmenter(args.musclemap), library, names=args.names)
     server = serve(App(cases, OllamaClient() if args.llm else None), args.port)
     cases.start()
     print(f"MuscleDecode: http://127.0.0.1:{server.server_port}/  ({len(cases.patients)} cases, Ctrl+C to stop)")

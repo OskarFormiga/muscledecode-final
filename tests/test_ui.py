@@ -1,6 +1,7 @@
 import json
 import shutil
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -79,6 +80,32 @@ def test_viewer_serves_the_synthetic_case(dicom_case, tmp_path):
 
     assert call(f"/capa/{series['key']}/3.png").startswith(b"\x89PNG")
     assert call("/api/m/informe/Cas 01", {})["resum"] == GAP      # no LLM: a gap for the specialist
+    server.shutdown()
+
+
+def test_a_case_uploaded_from_the_viewer_is_processed_under_its_name(dicom_case, tmp_path):
+    (tmp_path / "tk2").mkdir()
+    shutil.copytree(dicom_case, tmp_path / "tk2" / "t1")
+    cases = Cases(tmp_path, ThighSegmenter(), names=True)
+    cases._run()
+    server = serve(App(cases), 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_port}/"
+    assert cases.patients["Cas 01"].label == "tk2"                  # --names: the folder name is shown
+
+    for i, f in enumerate(sorted(p for p in dicom_case.rglob("*") if p.is_file())):
+        urllib.request.urlopen(urllib.request.Request(base + f"api/pujar/u1/{i}", f.read_bytes()))
+    with urllib.request.urlopen(base + "api/pujar/u1/fi", json.dumps({"nom": "Nou cas"}).encode()) as response:
+        assert json.loads(response.read()) == {"pacient": "Cas 02"}
+    for _ in range(600):                                           # processed in the background
+        if cases.finished:
+            break
+        time.sleep(0.1)
+
+    with urllib.request.urlopen(base + "api/estat") as response:
+        rows = [r for r in json.loads(response.read())["series"] if r["pacient"] == "Cas 02"]
+    assert rows and all(r["estat"] == "fet" and r["etiqueta"] == "Nou cas" for r in rows)
+    assert not cases.patients["Cas 02"].folder.exists()            # the temporary copy is gone
     server.shutdown()
 
 
