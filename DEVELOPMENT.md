@@ -33,7 +33,8 @@ Every block takes and returns the frozen dataclasses of [`muscledecode/contract.
 | `quantification/mercuri.py` | Fat per muscle → Mercuri grade 0–4, stability with thresholds ±10 %. |
 | `quantification/signs.py` | Signs S1–S11: S1–S3 from the image (experimental), S4–S11 from the grades. |
 | `comparator/patrones_musculares.json` | **The disease sheets**: 10 diseases × 28 muscles + 11 signs, each cell with a verbatim citation and page. |
-| `comparator/ranking.py` | Agreement per cell, fixed weights, compatibility 0–100, top 3, «no concloent» when the gap < 5 points. |
+| `comparator/ranking.py` | Agreement per cell, fixed weights, compatibility 0–100; `RankingStrategy` (Strategy pattern) and the default `CompatRanking`: top 3, «no concloent» when the gap < 5 points. |
+| `comparator/chance.py` | Optional `ChanceRanking` (`--ranking chance`): order by excess over shuffled grades, verdict «Cap fitxa destaca». |
 | `report/template.py` | Deterministic Catalan report and the findings summary; Latin/English → Catalan muscle names. |
 | `report/words.py` | «En paraules»: the result in four template sentences (pattern, why the first, confidence, not evaluable). No LLM. |
 | `report/library.py`, `retrieve.py` | Passages of the papers and sheets, BM25 search filtered by the top-3 diseases. |

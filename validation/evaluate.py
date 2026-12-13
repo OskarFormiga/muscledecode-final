@@ -12,7 +12,7 @@ import argparse
 import time
 from pathlib import Path
 
-from muscledecode.comparator import rank
+from muscledecode.comparator import rank, use
 from muscledecode.comparator.sheets import load_sheets
 from muscledecode.ingestion import ingest
 from muscledecode.quantification import quantify
@@ -33,7 +33,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--cases", required=True, type=Path)
     parser.add_argument("--musclemap", required=True, type=Path)
+    parser.add_argument("--ranking", choices=("compat", "chance"), default="compat",
+                        help="ranking strategy: compat (default) or chance (excess over shuffled grades)")
     args = parser.parse_args(argv)
+    use(args.ranking)
 
     diseases = {d["id"] for d in load_sheets()["diseases"]}
     segmenter = MuscleMapSegmenter(args.musclemap)

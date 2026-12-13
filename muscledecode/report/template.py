@@ -97,11 +97,13 @@ def render(results, signs, comparison, paragraphs, passages, removed, sheets):
     from muscledecode.report.words import in_words                      # words imports this module
     lines += ["", "## En paraules", ""] + [f"- {w['text']}" for w in in_words(results, signs, comparison, sheets)]
     lines += ["", "## Resum de les troballes", "", paragraphs.get("summary") or GAP, "",
-              "## Patró compatible amb", ""]
-    if not comparison.conclusive:
-        lines += [f"**No concloent:** les dues primeres fitxes estan a {comparison.gap} punts.", ""]
+              "## Comparació amb les fitxes de la literatura", ""]
+    if not comparison.conclusive:                                           # the verdict, worded once in words.py
+        from muscledecode.report.words import confidence
+        lines += [f"**{confidence(comparison, sheets)}**", ""]
     for c in comparison.top:
-        lines.append(f"- **{c.label}** · compatibilitat {c.compat}")
+        chance = "" if c.chance is None else f" · a l'atzar {c.chance} · z {c.z}"
+        lines.append(f"- **{c.label}** · compatibilitat {c.compat}{chance}")
         for kind, findings in (("a favor", c.supports[:3]), ("en contra", c.against[:3])):
             for f in findings:
                 lines.append(f"  - {kind}: {f.item if f.item[1:].isdigit() else name(f.item)} "

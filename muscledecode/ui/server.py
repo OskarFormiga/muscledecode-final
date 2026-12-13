@@ -16,6 +16,7 @@ from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from muscledecode import comparator
 from muscledecode.comparator.sheets import load_sheets
 from muscledecode.report.template import GAP
 from muscledecode.ui import views
@@ -185,7 +186,10 @@ def main(argv=None):
     parser.add_argument("--names", action="store_true",
                         help="show each case's folder name (often the disease) instead of Cas 01, Cas 02…")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--ranking", choices=("compat", "chance"), default="compat",
+                        help="ranking strategy: compat (default) or chance (excess over shuffled grades)")
     args = parser.parse_args(argv)
+    comparator.use(args.ranking)
 
     library = partial(build_library, args.papers, load_sheets()) if args.papers else None
     cases = Cases(args.cases, MuscleMapSegmenter(args.musclemap), library, names=args.names)
