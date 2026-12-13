@@ -16,7 +16,9 @@ Regles:
 1. No donis cap diagnòstic. Parla sempre de «patró compatible amb».
 2. Fes servir només els FETS i els PASSATGES donats. No afegeixis músculs, graus ni números que no hi siguin.
 3. Quan una frase es basi en un passatge, cita'l just després amb el seu número entre claudàtors, per exemple [3]. No citis res més.
-4. Un sol paràgraf de text pla, de 60 a 150 paraules."""
+4. Un sol paràgraf de text pla, de 60 a 150 paraules.
+5. Anomena els músculs amb els noms catalans dels FETS (per exemple «bíceps femoral», «gluti major»), mai amb els noms llatins o anglesos dels passatges.
+6. Frases curtes i naturals en català; no tradueixis literalment de l'anglès."""
 
 
 class OllamaClient:
@@ -43,13 +45,11 @@ def _numbered(passages):
 
 
 def write_paragraphs(llm, facts, passages):
-    """{'summary': ..., 'interpretation': ...}. The summary gets no literature; the interpretation gets the passages."""
-    summary = llm(SYSTEM, "Redacta el «Resum de les troballes»: músculs afectats, conservats i no avaluables, "
-                          "per regions. No parlis de malalties ni citis.\n\nFETS:\n" + json.dumps(facts, ensure_ascii=False))
+    """{'interpretation': ...}, with the passages. The findings summary is not the LLM's: it is built from the grades."""
     interpretation = llm(SYSTEM, "Redacta la «Interpretació del patró»: a quines fitxes s'assembla el patró i què hi "
                                  "dona suport o hi discrepa, amb cites.\n\nFETS:\n" + json.dumps(facts, ensure_ascii=False)
                                  + "\n\nPASSATGES:\n" + _numbered(passages))
-    return {"summary": summary, "interpretation": interpretation}
+    return {"interpretation": interpretation}
 
 
 def answer_question(llm, question, facts, passages):

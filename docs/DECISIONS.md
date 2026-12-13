@@ -102,6 +102,13 @@ One entry per block, **before** its code: what A and B do, the evidence, what we
 
 **Check:** 3 tests (BM25 picks the right passage; checker removes an invented citation, a wrong grade and a diagnosis; report with a fake LLM and without LLM). Locally: the 54 papers give 3,335 passages in 25 s; for textbook LAMA2 and TK2 profiles the first passages come from their own papers (Tan et al., Domínguez-González et al.). The real LLM is tested on the GPU PC (no Ollama here).
 
+## Report fixes after the demo rehearsal
+
+- **«Resum de les troballes» is built from the grades, not by the LLM.** On one case the LLM wrote that no muscles were assessed, which was false. The summary lists, per region, the affected muscles with their worst grade, the spared ones and the not evaluable ones. The LLM now writes only the interpretation, with passages.
+- **Checker:** a sentence saying no muscles were assessed is removed when the table has grades.
+- **Catalan names:** the LLM copied Latin names from the papers (gluteus, biceps femoris). The prompt asks for the Catalan names, and the output is mapped to them (`template.catalan_names`) before the checker.
+- **No glossaries as passages:** pages of abbreviations («VL, vastus lateralis; VM, …»), tables of codes and all-caps titles are left out of the library (`library.is_noise`): about 3 % of the paper passages.
+
 ## Block 6 · Interface (§6–7)
 
 **Base:** B's latest viewer (`visor.html`, Catalan), served by a new stdlib server. B's server (`musclemap_visor.py`) was not reused: it recomputed everything with its own analysis code.

@@ -3,7 +3,7 @@
 from muscledecode.comparator.sheets import load_sheets
 from muscledecode.report.checker import check
 from muscledecode.report.retrieve import retrieve
-from muscledecode.report.template import muscle_name, render
+from muscledecode.report.template import catalan_names, muscle_name, render, summary
 from muscledecode.report.writer import answer_question, write_paragraphs
 
 
@@ -23,18 +23,18 @@ def patient_facts(results, signs, comparison, sheets):
 
 
 def write(results, signs, comparison, library=None, llm=None, sheets=None):
-    """(paragraphs {'summary', 'interpretation'}, passages, removed sentences). Empty paragraphs = gaps."""
+    """(paragraphs {'summary', 'interpretation'}, passages, removed sentences). No interpretation = gap."""
     sheets = sheets or load_sheets()
     passages = retrieve(library, results, comparison) if library else []
-    paragraphs, removed = {}, []
+    paragraphs, removed = {"summary": summary(results, sheets)}, []
     if llm:
         facts, worst = patient_facts(results, signs, comparison, sheets)
         try:
             for slot, text in write_paragraphs(llm, facts, passages).items():
-                paragraphs[slot], dropped = check(text, len(passages) if slot == "interpretation" else 0, worst)
+                paragraphs[slot], dropped = check(catalan_names(text, sheets), len(passages), worst)
                 removed += dropped
         except OSError:
-            paragraphs = {}                                   # LLM not reachable: gaps for the specialist
+            pass                                              # LLM not reachable: a gap for the specialist
     return paragraphs, passages, removed
 
 
@@ -50,5 +50,5 @@ def answer(question, results, signs, comparison, library, llm, sheets=None):
     sheets = sheets or load_sheets()
     passages = retrieve(library, results, comparison, question=question) if library else []
     facts, worst = patient_facts(results, signs, comparison, sheets)
-    text, _ = check(answer_question(llm, question, facts, passages), len(passages), worst)
+    text, _ = check(catalan_names(answer_question(llm, question, facts, passages), sheets), len(passages), worst)
     return text, passages

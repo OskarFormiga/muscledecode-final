@@ -79,7 +79,9 @@ def test_viewer_serves_the_synthetic_case(dicom_case, tmp_path):
     assert fixed["recalculat"] and row["E"]["grau"] == 0 and row["E"]["grau_model"] == 2
 
     assert call(f"/capa/{series['key']}/3.png").startswith(b"\x89PNG")
-    assert call("/api/m/informe/Cas 01", {})["resum"] == GAP      # no LLM: a gap for the specialist
+    report = call("/api/m/informe/Cas 01", {})
+    assert "Vast intermedi (grau 2)".lower() in report["resum"].lower()   # summary built from the grades
+    assert report["interpretacio"] == GAP                               # no LLM: a gap for the specialist
     server.shutdown()
 
 
