@@ -4,6 +4,7 @@ Cases are shown as "Cas 01", "Cas 02"…: folder names (often the disease) reach
 names=True. A case uploaded from the viewer is read from a temporary folder, which is then deleted.
 """
 
+from collections import Counter
 import shutil
 import threading
 import time
@@ -21,21 +22,56 @@ from muscledecode.quantification import fat_maps, quantify, regions
 from muscledecode.segmentation import segment_volume
 
 
-def viewer_stack(volumes, keep):
+ANATOMY = {"pelvis": 0, "thigh": 1, "leg": 2}   # head to feet
+
+
+def main_region(slice_regions):
+    """The region most slices of a series show (pelvis, thigh, leg), or None."""
+    count = Counter(r for rs in slice_regions for r in rs.values() if r)
+    return count.most_common(1)[0][0] if count else None
+
+
+def duplicates(volumes, stack, main=None):
+    """{series index: index of the shown series it repeats}: series with no slice in the stack whose heights
+    are mostly (≥ 50 %) covered by one shown series of the same region."""
+    main = main or [None] * len(volumes)
+    shown = {i for i, _, _ in stack}
+    out = {}
+    for i, v in enumerate(volumes):
+        if i in shown:
+            continue
+        z = regions.slice_z_mm(v)
+        lo, hi = float(min(z)), float(max(z))
+        same = [j for j in shown if main[j] == main[i]]
+        best = max(same, default=None, key=lambda j: _overlap(lo, hi, volumes[j]))
+        if best is not None and _overlap(lo, hi, volumes[best]) >= 0.5 * max(hi - lo, 1e-6):
+            out[i] = best
+    return out
+
+
+def _overlap(lo, hi, volume):
+    z = regions.slice_z_mm(volume)
+    return max(0.0, min(hi, float(max(z))) - max(lo, float(min(z))))
+
+
+def viewer_stack(volumes, keep, main=None):
     """Patient stack head to feet, each height once: [(series index, z, z_mm)].
 
-    A height acquired by several series (the same region repeated with another field of view) is
-    shown from the series with the widest field of view, so scrolling never jumps between them.
+    Series are ordered by the region they show (pelvis, thigh, leg) and then by height: scanners that
+    move the table per station can give every station the same heights, so height alone is not enough.
+    A height acquired twice for the same region (repeated with another field of view) is shown from the
+    series with the widest field of view, so scrolling never jumps between them.
     """
     def fov_mm2(v):
         return v.data.shape[1] * v.spacing_mm[1] * v.data.shape[2] * v.spacing_mm[0]
 
+    main = main or [None] * len(volumes)
     shown = []
     for i in sorted(range(len(volumes)), key=lambda i: -fov_mm2(volumes[i])):
         z_mm, half = regions.slice_z_mm(volumes[i]), volumes[i].spacing_mm[2] / 2
         shown += [(i, z, float(z_mm[z])) for z in sorted(keep[i])
-                  if all(abs(z_mm[z] - h) >= half for _, _, h in shown)]
-    return sorted(shown, key=lambda e: -e[2])
+                  if all(abs(z_mm[z] - h) >= half for j, _, h in shown if main[j] == main[i])]
+    return sorted(shown, key=lambda e: (ANATOMY.get(main[e[0]], 1), -e[2]))
 
 
 @dataclass
@@ -51,6 +87,7 @@ class Series:
     regions: list = field(default_factory=list)      # per slice: {'L': region or None, 'R': ...}
     label_values: tuple = ()                          # lower-limb labels present; index + 1 = value in /capa
     seconds: float = 0.0
+    duplicate_of: str | None = None                   # key of the series whose slices are shown at its heights
 
 
 @dataclass
@@ -170,7 +207,11 @@ class Cases:
             s.label_values = tuple(int(v) for v in np.unique(s.mask.labels)
                                    if v in labels.LOWER_LIMB and labels.name(int(v)))
         keep = regions.single_stack(volumes, [s.regions for s in series])
-        p.stack = [(series[i].key, z, z_mm) for i, z, z_mm in viewer_stack(volumes, keep)]
+        main = [main_region(s.regions) for s in series]
+        shown = viewer_stack(volumes, keep, main)
+        p.stack = [(series[i].key, z, z_mm) for i, z, z_mm in shown]
+        for i, j in duplicates(volumes, shown, main).items():
+            series[i].duplicate_of = series[j].key
         for s in series:
             s.status = "fet"
         self._note(f"{p.id}: només visualització" if p.view_only else f"{p.id}: {len(p.results)} músculs quantificats")

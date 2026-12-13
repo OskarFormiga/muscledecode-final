@@ -12,6 +12,7 @@ from muscledecode.quantification import NO_FAT_REFERENCE, regions, worst_by_musc
 from muscledecode.quantification.signs import grade_signs
 from muscledecode.report import answer, write
 from muscledecode.report.template import GAP, LIMITATIONS, listed
+from muscledecode.report.words import in_words
 from muscledecode.ui import png
 
 SIDE = {"R": "D", "L": "E"}
@@ -39,7 +40,8 @@ def status(cases):
                 "motiu": s.reason, "error": s.reason, "n": len(z), "z_min": round(float(min(z))), "z_max": round(float(max(z))),
                 "pixel_mm": s.volume.spacing_mm[0] if s.volume is not None else None,
                 "alertes": alerts if s.status == "fet" else 0, "segons": s.seconds,
-                "nomes_visualitzacio": cases.patients[s.patient].view_only, "etiqueta": cases.patients[s.patient].label}
+                "nomes_visualitzacio": cases.patients[s.patient].view_only, "etiqueta": cases.patients[s.patient].label,
+                "duplicada_de": s.duplicate_of}
     return {"model": cases.segmenter.name, "acabat": cases.finished, "actual": cases.current, "registre": cases.log,
             "series": [row(s) for p in cases.patients.values() for s in p.series]}
 
@@ -197,6 +199,7 @@ def patient_view(patient, sheets, corrections=None):
             "signes": {s: {"valor": v, "nom": sign_label.get(s, s), "imatge": s in IMAGE_SIGNS} for s, v in signs.items()},
             "totes": everyone, "top": everyone[:len(comparison.top)], "gap": comparison.gap,
             "concloent": comparison.conclusive, "recalculat": bool(fixed),
+            "en_paraules": in_words(results, signs, comparison, sheets),
             "regla_acord": {st: [agree_muscle(st, g) for g in range(5)] for st in ("spared", "affected")}}
 
 
@@ -213,7 +216,8 @@ def report_view(patient, corrections, sheets, library, llm):
     groups = listed(results, sheets)
     return {"afectats": groups["affected"], "conservats": groups["spared"], "no_avaluables": groups["not_evaluable"],
             "resum": paragraphs.get("summary") or GAP, "interpretacio": paragraphs.get("interpretation") or GAP,
-            "fonts": _sources(passages), "retirades": len(removed), "limitacions": list(LIMITATIONS)}
+            "fonts": _sources(passages), "retirades": len(removed), "limitacions": list(LIMITATIONS),
+            "en_paraules": in_words(results, signs, comparison, sheets)}
 
 
 def chat_view(patient, corrections, question, sheets, library, llm):

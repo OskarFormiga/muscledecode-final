@@ -54,6 +54,13 @@ svg.i{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 .it[aria-current="true"]{background:var(--acc-bg);color:var(--ink)}
 .it[disabled]{color:var(--faint);cursor:default}
 .it .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.itr{display:flex;align-items:center;gap:2px}.itr .it{flex:1;min-width:0}
+.itr .eye{flex:none;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;color:#8a9099}
+.itr .eye .i{width:13px;height:13px}
+.itr button.eye:hover:not(:disabled){color:var(--acc);background:var(--hov)}
+.itr button.eye:disabled{opacity:.55;cursor:help}
+.itr.off .it .n{color:var(--faint)}
+.it .dup{flex:none;font-size:10px;color:#8a5a00;border:1px solid #f0dcb0;background:#fdf8ec;border-radius:3px;padding:0 4px}
 .it .st{width:5px;height:5px;border-radius:50%;flex:none;background:#c3c6cc}
 .it[aria-current="true"] .st{background:var(--acc)}
 .it.proc .st{background:var(--acc);animation:pl 1s infinite}
@@ -401,8 +408,15 @@ button.g:hover{box-shadow:0 0 0 1.5px #1f2328}
 .status button:hover{color:var(--ink)}
 .dot{width:6px;height:6px;border-radius:50%;background:#b9bdc4}
 .dot.ok{background:#3fae6a} .dot.run{background:var(--acc);animation:pl 1s infinite} .dot.err{background:var(--bad)}
-.pb{width:70px;height:3px;background:#eceef1;border-radius:2px;overflow:hidden}
-.pb i{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}
+.pb{position:relative;width:120px;height:4px;background:#eceef1;border-radius:2px;overflow:hidden}
+.pb i{position:relative;display:block;height:100%;width:0;background:var(--acc);border-radius:2px;transition:width .6s ease;overflow:hidden}
+.pb i::after,.vpb i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-100%);animation:shm 1.4s ease-in-out infinite}
+@keyframes shm{to{transform:translateX(100%)}}
+.vpb{position:relative;width:220px;height:5px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden;margin:12px auto 8px}
+.vpb i{position:relative;display:block;height:100%;min-width:12%;background:#7aa2f7;border-radius:3px;transition:width .6s ease;overflow:hidden}
+.spin{width:26px;height:26px;border-radius:50%;border:2.5px solid rgba(255,255,255,.15);border-top-color:#7aa2f7;animation:rot .9s linear infinite;margin:0 auto 12px}
+@keyframes rot{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.pb i::after,.vpb i::after{animation:none;display:none}.spin{animation-duration:3s}}
 .synth{color:var(--warn)}
 .pop{position:fixed;z-index:35;background:#fff;border:1px solid var(--line2);border-radius:10px;padding:12px 14px;box-shadow:0 12px 32px rgba(0,0,0,.16);width:360px;max-height:60vh;overflow:auto;font-size:12.5px}
 .pop h4{margin:10px 0 4px;font-size:11.5px;color:var(--mut);font-weight:500}
@@ -470,6 +484,7 @@ kbd{font:11.5px ui-monospace,Consolas,monospace;border:1px solid var(--line2);bo
 #informe .mk{width:34px;height:34px;flex:none}
 #informe .mk circle{fill:#23395b}
 #informe .mk circle.o{fill:#fff}
+#informe .enw{margin:0 0 4px}
 #informe .tec{font-size:8.5pt;color:#444;margin:6px 0 0}
 #informe .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0 2px}
 #informe .kp{border:1px solid #d6d8dc;border-top:3px solid #8a8e94;padding:5px 7px 6px;border-radius:2px}
@@ -667,6 +682,13 @@ kbd{font:11.5px ui-monospace,Consolas,monospace;border:1px solid var(--line2);bo
 .dxhd .pc{font-size:13px;color:var(--mut)}
 .dxhd .sub{font-size:12px;color:var(--mut)}
 .rsm .rmj{margin-left:auto;margin-right:6px;font-size:10.5px;font-weight:400;color:var(--mut);text-transform:none;letter-spacing:0}
+.enp{border:1px solid var(--line);border-radius:8px;padding:10px 14px 6px;margin:0 0 16px;background:#fff}
+.enp .eh{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;font-weight:600;margin-bottom:6px}
+.enp .es{font-weight:400;color:var(--faint);font-size:11.5px}
+.enp .er{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;padding:6px 0;border-top:1px solid #f0f1f3}
+.enp .ek{font-size:10.5px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--mut);padding-top:3px}
+.enp .er p{margin:0;font-size:13.5px;line-height:1.6;color:#2b3036}
+.enp .confianca p{color:var(--ink)}
 .rsm{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:0 0 16px;background:#fbfbfc}
 .rsm .rh{font-size:12px;font-weight:600;margin-bottom:4px}.rsm .rh span{font-weight:400;color:var(--faint)}
 .rsm .rr{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;font-size:12.5px;padding:4px 0;border-top:1px solid #f0f1f3;align-items:baseline}
@@ -781,6 +803,7 @@ details.sec[data-sec="tall"]>summary{white-space:nowrap}
   <symbol id="i-chev" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></symbol>
   <symbol id="i-ptr" viewBox="0 0 16 16"><path d="M4 2.5l8 6-3.6.6 2 4-1.6.8-2-4L4 12.5z"/></symbol>
   <symbol id="i-move" viewBox="0 0 16 16"><path d="M8 1.8v12.4M1.8 8h12.4M8 1.8 6.2 3.6M8 1.8l1.8 1.8M8 14.2l-1.8-1.8M8 14.2l1.8-1.8M1.8 8l1.8-1.8M1.8 8l1.8 1.8M14.2 8l-1.8-1.8M14.2 8l-1.8 1.8"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 16 16"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></symbol>
   <symbol id="i-eyeoff" viewBox="0 0 16 16"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><path d="M2.5 13.5l11-11"/></symbol>
   <symbol id="i-rule" viewBox="0 0 16 16"><path d="M2.5 11 11 2.5l2.5 2.5L5 13.5z"/><path d="M5 8.5l1.3 1.3M7 6.5l1.3 1.3M9 4.5l1.3 1.3"/></symbol>
   <symbol id="i-send" viewBox="0 0 16 16"><path d="M3 8.5c1.2 0 1.4-3 2.5-3s1.3 5 2.5 5 1.3-7 2.5-7S12 8.5 13 8.5"/></symbol>
@@ -862,6 +885,7 @@ details.sec[data-sec="tall"]>summary{white-space:nowrap}
     <section class="view" id="vwDx" hidden>
       <div class="doc" id="docDx"><div class="docin">
         <div class="dxhd"><h1>Prediagnòstic orientatiu</h1><span class="pc" id="dxPac"></span><span class="grow"></span><span class="sub">Compatibilitat 0–100 amb patrons publicats · no és probabilitat ni diagnòstic</span></div>
+        <div id="paraules" class="enp" hidden></div>
         <div id="top"><p class="empty">—</p></div>
         <div id="resum" class="rsm"><p class="empty">—</p></div>
         <div class="lbl h3">Patró muscular</div>
@@ -939,7 +963,7 @@ const EXPERIMENTALS = new Set(["S1","S2","S3"]);
 const OSSOS_NOM = {femur:"Fèmur", tibia:"Tíbia", fibula:"Peroné", ilium:"Ili", sacrum:"Sacre"};
 const fmt = (x,d=1) => x==null||x===""||isNaN(x) ? "—" : Number(x).toLocaleString("ca-ES",{minimumFractionDigits:d,maximumFractionDigits:d});
 
-const S = { estat:null, series:[], pac:null, mode:null, serieSel:null, infos:{}, pila:[], g:0, anat:[], dades:null, totes:null,
+const S = { amagades:new Set(), estat:null, series:[], pac:null, mode:null, serieSel:null, infos:{}, pila:[], g:0, anat:[], dades:null, totes:null,
   vw:"img", focus:"seg", show:{seg:true,ff:true}, sel:new Set(), avisTots:false, wl:{w:256,l:128}, vista:{z:1,x:0,y:0}, eina:"sel", mides:{}, cor:{}, signats:{}, impr:{}, dades0:null, model:{}, patro:null, hid:new Set(), closed:new Set(), plegats:new Set(), lay:{C:false,K:false}, op:{seg:.5, ff:.75}, br:100, ct:100, hl:null, signat:null, estatT:null };
 let F = null;   // fitxes de literatura: /api/m/fitxes/ (una sola font, la del comparador)
 
@@ -1041,12 +1065,14 @@ $("fmPujar").onsubmit=async e=>{ if(e.submitter?.value!=="ok") return; e.prevent
 const fetesDe = p => S.series.filter(s=>s.pacient===p && s.estat==="fet").map(s=>s.key);
 const pacients = () => [...new Set(S.series.map(s=>s.pacient))];
 const nomPac = p => S.series.find(s=>s.pacient===p)?.etiqueta || p;
+const nomSerie = k => S.series.find(s=>s.key===k)?.nom || k;
+const amagada = s => !!s.duplicada_de || S.amagades.has(s.key);
 function pintaEstat(e){
   const dot=$("stDot"), t=$("progTxt"), pb=$("progBar"); dot.className="dot"; pb.parentElement.hidden=true;
   if(!e){ dot.classList.add("err"); t.textContent="Sense servidor local"; return; }
   const act=e.series.filter(s=>s.estat!=="exclosa"), fet=act.filter(s=>s.estat==="fet").length, er=act.filter(s=>s.estat==="error").length;
-  if(e.actual){ const a=e.actual; dot.classList.add("run"); t.textContent=`Processant ${a.i} de ${a.n} · ${a.pct||0} %`; pb.parentElement.hidden=false;
-    pb.style.width=(((a.i-1)+(a.pct||0)/100)/Math.max(a.n,1)*100).toFixed(1)+"%"; }
+  if(e.actual){ const a=e.actual; dot.classList.add("run"); t.textContent=`Processant la sèrie ${a.i} de ${a.n}`; pb.parentElement.hidden=false;
+    pb.style.width=Math.max(8,((a.i-1)+(a.pct||0)/100+.5)/Math.max(a.n,1)*100).toFixed(1)+"%"; }
   else if(e.acabat){ dot.classList.add(er?"err":"ok"); t.textContent="Servidor local"; }
   else t.textContent="En cua";
   $("stSer").textContent=`${fet} de ${act.length} sèries processades`+(er?` · ${er} amb error`:"");
@@ -1058,15 +1084,18 @@ function pintaEstat(e){
 }
 function pintaLlista(){
   const box=$("llista"), ps=pacients(); $("nPac").textContent=ps.length||"";
-  const sig=JSON.stringify(S.series.map(s=>[s.key,s.estat]))+S.pac+S.mode+S.serieSel+[...S.plegats]+JSON.stringify([S.cor,Object.keys(S.signats)]); if(box.dataset.sig===sig) return; box.dataset.sig=sig;
+  const sig=JSON.stringify(S.series.map(s=>[s.key,s.estat,s.duplicada_de]))+S.pac+S.mode+S.serieSel+[...S.plegats]+[...S.amagades]+JSON.stringify([S.cor,Object.keys(S.signats)]); if(box.dataset.sig===sig) return; box.dataset.sig=sig;
   if(!ps.length){ box.innerHTML=`<div class="grp">Cap sèrie trobada.</div>`; return; }
   box.innerHTML=ps.map(p=>{ const ss=S.series.filter(s=>s.pacient===p), nf=ss.filter(s=>s.estat==="fet").length, ob=!S.plegats.has(p);
     return `<button class="ptr" data-pac="${esc(p)}" aria-current="${S.pac===p&&S.mode==="pacient"}" aria-expanded="${ob}" ${nf?"":"disabled"} title="Pacient complet: totes les sèries apilades"><svg class="i chev"><use href="#i-chev"/></svg><span class="n">${esc(nomPac(p))}</span>${estatRev(p,nf,ss.length)}</button>`+
-      (ob?`<div class="tree">`+ss.map(s=>`<button class="it${s.estat==="processant"?" proc":s.estat==="error"?" err":""}" data-k="${s.key}" aria-current="${S.mode==="serie"&&S.serieSel===s.key}" ${s.estat==="fet"?"":"disabled"} title="${esc(s.estat==="exclosa"?s.motiu:s.desc||"")}"><span class="st"></span><span class="n">${esc(s.nom)}</span><span class="m">${s.estat==="fet"?s.n:s.estat==="exclosa"?"exclosa":s.estat==="error"?"error":"…"}</span></button>`).join("")+`</div>`:""); }).join("");
+      (ob?`<div class="tree">`+ss.map(s=>`<div class="itr${amagada(s)?" off":""}">${s.estat==="fet"?`<button class="eye" data-eye="${s.key}" ${s.duplicada_de?"disabled":""} aria-pressed="${!amagada(s)}" title="${s.duplicada_de?`Duplicada: les seves altures ja es veuen des de ${esc(nomSerie(s.duplicada_de))}. Amagada del total del cas; clic al nom per veure-la sola.`:amagada(s)?"Mostrar al total del cas":"Amagar del total del cas"}"><svg class="i"><use href="#${amagada(s)?"i-eyeoff":"i-eye"}"/></svg></button>`:`<span class="eye"></span>`}<button class="it${s.estat==="processant"?" proc":s.estat==="error"?" err":""}" data-k="${s.key}" aria-current="${S.mode==="serie"&&S.serieSel===s.key}" ${s.estat==="fet"?"":"disabled"} title="${esc(s.estat==="exclosa"?s.motiu:s.desc||"")}"><span class="st"></span><span class="n">${esc(s.nom)}</span>${s.duplicada_de?'<span class="dup" title="Sèrie duplicada">dup.</span>':""}<span class="m">${s.estat==="fet"?s.n:s.estat==="exclosa"?"exclosa":s.estat==="error"?"error":"…"}</span></button></div>`).join("")+`</div>`:""); }).join("");
   box.querySelectorAll("[data-pac]").forEach(b=>b.onclick=e=>{ const p=b.dataset.pac;
     if(e.target.closest(".chev")||S.pac===p&&S.mode==="pacient"){ S.plegats.has(p)?S.plegats.delete(p):S.plegats.add(p); box.dataset.sig=""; pintaLlista(); return; }
     S.plegats.delete(p); obrePacient(p); vista("img"); });
   box.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{ obreSerie(b.dataset.k); vista("img"); });
+  box.querySelectorAll("[data-eye]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const k=b.dataset.eye;
+    S.amagades.has(k)?S.amagades.delete(k):S.amagades.add(k); box.dataset.sig=""; pintaLlista();
+    const s=S.series.find(x=>x.key===k); if(S.mode==="pacient"&&s?.pacient===S.pac) aplicaPila(); });
 }
 function nCor(p){ return Object.values(S.cor[p]||{}).reduce((a,o)=>a+Object.keys(o).length,0); }
 /* Cas sense T1 (només TIRM/STIR): es mostra imatge i segmentació, sense graus, greix ni comparació */
@@ -1091,13 +1120,13 @@ function pintaTabs(){   // engrunes: pacient › sèrie o vista
 async function infoSerie(k){ if(S.infos[k]) return S.infos[k]; const i=await API.serie(k); i._col=colorsSerie(i); S.infos[k]=i; return i; }
 async function obrePacient(p){
   const nou=S.pac!==p; S.pac=p; S.mode="pacient"; S.serieSel=null; S.fetesSig=fetesDe(p).join();
-  $("crPac").textContent=p; pintaLlista(); pintaTabs();
+  $("crPac").textContent=nomPac(p); pintaLlista(); pintaTabs();
   if(nou){ S.dades=null; S.dades0=null; S.totes=null; S.patro=null; $("chat").innerHTML=""; S.vista={z:1,x:0,y:0}; S.sel.clear(); syncSel(); carregaPacient(p); }
   estatVp("carregant");
   try{ const keys=fetesDe(p); await Promise.all(keys.map(infoSerie));
     let pila=null; try{ pila=(await API.pila(p)).talls; }catch(_){}
     if(!pila||!pila.length) pila=keys.flatMap(k=>S.infos[k].z_mm.map((zm,z)=>({k,z,z_mm:zm}))).sort((a,b)=>b.z_mm-a.z_mm);
-    preparaPila(pila);
+    S.pilaTot=pila; aplicaPila();
   }catch(err){ estatVp("error",err); }
 }
 async function obreSerie(k,zIni){
@@ -1106,6 +1135,11 @@ async function obreSerie(k,zIni){
     const g=zIni!==undefined?pila.findIndex(e=>e.z===zIni):-1; preparaPila(pila,g>=0?g:undefined); }
   catch(err){ estatVp("error",err); }
 }
+/* Total del cas sense les sèries amagades amb l'ull (les duplicades ja no hi són: el servidor no les apila) */
+function aplicaPila(){ const z=S.pila?.[S.g]?.z_mm, pila=(S.pilaTot||[]).filter(t=>!S.amagades.has(t.k));
+  if(!pila.length){ S.pila=[]; VPS.forEach(v=>v.stack.hidden=true); for(const v of VPS){ v.st.style.display="flex"; v.st.innerHTML=v.id==="seg"?`<h3>Totes les sèries estan amagades</h3><div>Fes clic a l'ull d'una sèrie per tornar-la a mostrar.</div>`:""; } return; }
+  let g; if(z!==undefined){ let bd=1e9; pila.forEach((t,i)=>{ const d=Math.abs(t.z_mm-z); if(d<bd){bd=d;g=i;} }); }
+  preparaPila(pila,g); }
 function preparaPila(pila,gIni){
   S.pila=pila; calculaAnat(); $("sl").max=Math.max(0,pila.length-1);
   if(gIni===undefined){ let b=0,bd=9; S.anat.forEach((a,g)=>{ const d=Math.abs(a-.42); if(d<bd){bd=d;b=g;} }); gIni=b; }
@@ -1262,7 +1296,9 @@ LOCS().forEach(el=>{
 function estatVp(kind,err){
   for(const v of VPS){ const s=v.st; if(!kind){ s.style.display="none"; continue; } s.style.display="flex";
     if(v.id==="ff"&&kind!=="error"){ s.innerHTML=""; continue; }
-    if(kind==="processant"){ const a=S.estat?.actual; s.innerHTML=`<h3>Processant les sèries</h3><div>${a?`Sèrie ${a.i} de ${a.n} · ${a.pct||0} %. `:""}La imatge s'obrirà quan n'hi hagi una de processada.</div>`; }
+    if(kind==="processant"){ const a=S.estat?.actual, w=a?(((a.i-1)+.5)/Math.max(a.n,1)*100).toFixed(1)+"%":"8%";
+      if(!s.querySelector(".spin")) s.innerHTML=`<div class="spin"></div><h3>Processant les sèries</h3><div class="vpb"><i></i></div><div class="vpt"></div><div>La imatge s'obrirà quan n'hi hagi una de processada.</div>`;
+      s.querySelector(".vpb i").style.width=w; s.querySelector(".vpt").textContent=a?`Segmentant la sèrie ${a.i} de ${a.n}`:"En cua"; }
     else if(kind==="carregant") s.innerHTML=`<div>Carregant…</div>`;
     else if(kind==="tall") s.innerHTML=`<h3>Aquest tall no té dades</h3><div>${esc(err?.message||"")}</div>`;
     else s.innerHTML=v.id==="seg"?`<h3>Sense connexió amb el servidor local</h3><div>Engega <code>python -m muscledecode.ui &lt;casos&gt; --musclemap …</code><br>i obre <code>http://127.0.0.1:8765/</code></div>`:""; }
@@ -1469,7 +1505,7 @@ function panellDx(){
    ====================================================================== */
 async function carregaPacient(p){
   try{ const d=await API.pacient(p); if(S.pac!==p) return;
-    if(d.nomes_visualitzacio){ $("dxPac").innerHTML=`Pacient <b>${esc(nomPac(p))}</b>`; $("resum").hidden=true; $("patro").innerHTML="";
+    if(d.nomes_visualitzacio){ $("dxPac").innerHTML=`Pacient <b>${esc(nomPac(p))}</b>`; $("resum").hidden=true; $("paraules").hidden=true; $("patro").innerHTML="";
       $("top").innerHTML=`<p class="voav">${avisVO(d.nomes_visualitzacio)}</p>`; pintaPanell(); return; }
     S.dades0=d; S.model=Object.fromEntries(d.totes.map(r=>[r.id,r.compat])); recalcula(); }
   catch(err){ $("top").innerHTML=`<p class="empty">${err.status===404?"Aquest servidor no ofereix /api/pacient.":"No s'han pogut carregar els graus. "+esc(err.message)}</p>`; }
@@ -1481,7 +1517,7 @@ async function efectives(){
   return API.corregeix(S.pac, cr);
 }
 async function recalcula(){ const p=S.pac, d=await efectives(); if(S.pac!==p) return; S.dades=d; S.totes=d?.totes||null; if(!S.patro||!F.diseases.some(r=>r.id===S.patro)) S.patro=S.dades?.top?.[0]?.id||null;
-  pintaTop(); pintaPatro(); pintaResum(); pintaSugg(); pintaSignatura(); pintaPanell(); $("llista").dataset.sig=""; pintaLlista(); if(cur) pintaCantons(); }
+  pintaParaules(); pintaTop(); pintaPatro(); pintaResum(); pintaSugg(); pintaSignatura(); pintaPanell(); $("llista").dataset.sig=""; pintaLlista(); if(cur) pintaCantons(); }
 function corregeix(id,c,g){ const m0=S.dades0?.taula?.find(x=>x.id===id)?.[c]?.grau, P=(S.cor[S.pac] ||= {});
   if(m0!==undefined&&String(m0)===String(g)){ if(P[id]){ delete P[id][c]; if(!Object.keys(P[id]).length) delete P[id]; } }
   else (P[id] ||= {})[c]=g;
@@ -1770,6 +1806,11 @@ function filaX(r,ex){
      <div class="qm">${esc(ref?.cite||c.ref)}${c.page?` · pàgina ${c.page}`:""}${c.quote_verified?` · <span class="ver">frase verificada al PDF</span>`:""}${ref?.n?` · n = ${esc(ref.n)}`:""}${c.note?` · ${esc(c.note)}`:""}</div>
      ${ce?.key!==undefined?`<span class="lnk" data-veure="${r.m}">Veure aquest múscul a la imatge</span>`:""}</td></tr>`:"");
 }
+/* En paraules: frases fixes del servidor (graus, signes i fitxes; sense LLM) */
+const ENP={patro:"Patró",per_que:"Per què",confianca:"Confiança",no_avaluables:"No avaluables"};
+function pintaParaules(){ const w=S.dades?.en_paraules||[], box=$("paraules"); box.hidden=!w.length;
+  box.innerHTML=`<div class="eh"><span>En paraules</span><span class="es" title="Frases generades a partir dels graus, els signes i les fitxes publicades, sense LLM">generat a partir dels graus i les fitxes</span></div>`+
+    w.map(x=>`<div class="er ${x.k}"><span class="ek">${ENP[x.k]||x.k}</span><p>${esc(x.text)}</p></div>`).join(""); }
 function pintaTop(){
   const d=S.dades, box=$("top");
   if(!d.top?.length){ box.innerHTML=`<p class="empty">Calen graus per comparar.</p>`; return; }
@@ -1963,6 +2004,7 @@ async function exportar(){
     <div class="band">Informe de ressonància muscular (T1)<small>Prediagnòstic orientatiu generat automàticament. No és un diagnòstic: l'ha de revisar i validar un especialista.</small></div>
     <p class="tec"><b>Tècnica.</b> RM ponderada en T1, talls axials de pelvis i extremitats inferiors${inf?` (${esc(inf.nom)})`:""}. Segmentació muscular automàtica i graduació de la infiltració grassa per l'escala de Mercuri (0–4), estimada per la intensitat del senyal T1.</p>
     <div class="kpis">${kpi(d.taula.length,"músculs avaluats")}${kpi(R.af.length,"afectats (grau ≥ 2)","k3")}${kpi(R.co.length,"conservats (grau ≤ 1)","k0")}${kpi(R.na.length,"no avaluables","kn")}${kpi(R.asi.length?"Asimètric":"Simètric","patró")}${t0?kpi(`${fmt(t0.compat)}<small>/100</small>`,esc(curt(t0.nom))+" · compatibilitat","kt"):""}</div>
+    ${(B.en_paraules||d.en_paraules||[]).length?`<div class="sec"><h2>En paraules</h2>${(B.en_paraules||d.en_paraules).map(x=>`<p class="enw"><b>${({patro:"Patró",per_que:"Per què",confianca:"Confiança",no_avaluables:"No avaluables"})[x.k]||x.k}.</b> ${esc(x.text)}</p>`).join("")}</div>`:""}
     <div class="sec"><h2>Troballes</h2><p>${esc(B.resum)}</p>
       <div class="two"><table class="gt"><tr><th>Múscul</th><th class="c">D</th><th class="c">E</th></tr>${gt}</table>
         <div>${img?`<figure><img src="${img}" alt="Tall axial de referència"><figcaption>Tall de referència${inf?` · ${esc(inf.nom)} · tall ${e.z+1} · z ${fmt(inf.z_mm[e.z])} mm`:""}. Esquerra: segmentació; dreta: mapa de greix. Dreta del pacient a l'esquerra de la imatge.</figcaption></figure>`:""}

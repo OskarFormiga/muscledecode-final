@@ -94,6 +94,8 @@ def render(results, signs, comparison, paragraphs, passages, removed, sheets):
     sign_label = {s["id"]: s["label_ca"] for s in sheets["signs"]}
     value = {True: "sí", False: "no", None: "no calculable"}
     lines += ["## Signes orientatius", ""] + [f"- {s} · {sign_label.get(s, s)}: {value[v]}" for s, v in signs.items()]
+    from muscledecode.report.words import in_words                      # words imports this module
+    lines += ["", "## En paraules", ""] + [f"- {w['text']}" for w in in_words(results, signs, comparison, sheets)]
     lines += ["", "## Resum de les troballes", "", paragraphs.get("summary") or GAP, "",
               "## Patró compatible amb", ""]
     if not comparison.conclusive:

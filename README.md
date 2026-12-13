@@ -1,44 +1,78 @@
-# MuscleDecode · integrated version
+# MuscleDecode
 
-Prototype for the **MuscleDecode** challenge (Vall d'Hebron, BitsxlaMarató 2026): describe, muscle by muscle, what a T1 muscle MRI of a child with a rare neuromuscular disease shows (fat infiltration, atrophy, which muscles are affected and which are spared) and compare it with published patterns.
+Prototype for the **MuscleDecode** challenge (BitsxlaMarató 2026): read the axial T1 muscle MRI of a child with a rare neuromuscular disease, describe muscle by muscle what is affected (fat infiltration, atrophy) and what is spared, and compare that pattern with the patterns published for 10 diseases.
 
-**It is not a diagnosis.** It is a support tool for specialists. Everything runs locally.
+**It is not a diagnosis.** It is a support tool for specialists. Everything runs on one PC: the viewer listens on 127.0.0.1 and the LLM is local.
 
-The technical reference is [`docs/descripcion_tecnica_v2.md`](docs/descripcion_tecnica_v2.md). The user interface and the report are in Catalan; the code is in English.
+The viewer and the report are in Catalan; the code and these documents are in English.
 
-## How it is built
+| Document | For |
+|---|---|
+| [README.md](README.md) | Installing and starting everything (this page) |
+| [DEVELOPMENT.md](DEVELOPMENT.md) | The next developer: map of the code, data flow, where to change what |
+| [LIMITATIONS.md](LIMITATIONS.md) | What the tool cannot do and why the result must be read with care |
+| [DEPENDENCIES.md](DEPENDENCIES.md) | Every library with its exact version |
+| [docs/RUN.md](docs/RUN.md) | Details: validation run, timings, GPU, Ollama |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Why each block is built the way it is |
+| [docs/descripcion_tecnica_v2.md](docs/descripcion_tecnica_v2.md) | Technical reference (method, §1–§6) |
 
-We start from scratch and add the code **block by block**, comparing the two existing versions:
+## 1. Install (once)
 
-- **A**: the team repo `muscledecode` (CLI with tests, `case.json` as contract).
-- **B**: the local viewer (`musclemap_visor.py`, `analisi.py`, `visor.html`).
+You need Windows or Linux, Python 3.10, git and, for the report, [Ollama](https://ollama.com). A CUDA GPU makes segmentation fast but is optional.
 
-For each block: what each version does, with what evidence, what we keep and why. The decision goes into [`docs/DECISIONS.md`](docs/DECISIONS.md) before the code. Every change goes through a pull request.
+```powershell
+git clone https://github.com/OskarFormiga/muscledecode-final.git
+git clone https://github.com/MuscleMap/MuscleMap.git
+cd muscledecode-final
+python -m venv .venv
+.venv\Scripts\activate
+pip install torch==2.4.1 --index-url https://download.pytorch.org/whl/cu121   # GPU; for CPU only: pip install torch==2.4.1
+pip install -r ..\MuscleMap\requirements.txt
+pip install -e .[test,report]
+pytest                                                                        # synthetic data only, ~30 s
+ollama pull qwen3:8b                                                          # with internet, before the demo
+```
 
-## Blocks
+The first segmentation downloads the MuscleMap wholebody v1.4 weights from Zenodo into `..\MuscleMap\scripts\models\`. Without internet, copy that folder from a PC that has it.
 
-| # | Block | Input → output | Status |
-|---|---|---|---|
-| 1 | DICOM ingestion | case folder → axial T1 series with geometry | done |
-| 2 | Segmentation (MuscleMap) | series → label mask | done |
-| 3 | Fat and grade per muscle | image + mask → fat %, grade 0–4, signs | done |
-| 4 | Comparator | grades + signs → compatibility with the disease sheets, top 3 | done |
-| 5 | Report | case → Catalan report with verified citations | done |
-| 6 | Interface | cases folder → Catalan viewer on 127.0.0.1 | done |
+## 2. Prepare the cases
+
+One subfolder per case, with the DICOM files inside (any depth). Keep it **outside** the repo folder and outside cloud-synced folders.
+
+```
+<cases>\col6\...   <cases>\lama2\...   <cases>\ttn\...
+```
+
+## 3. Start the viewer
+
+```powershell
+python -m muscledecode.ui C:\path\to\cases --musclemap ..\MuscleMap --papers "C:\path\to\papers" --llm
+```
+
+Open **http://127.0.0.1:8765/**. Each case appears in the side bar when its series are processed (a few minutes per case on a GPU, ~11 min per series on CPU, so start it before the demo).
+
+| Option | Effect |
+|---|---|
+| `--papers <folder>` | Papers to cite (one subfolder per disease). Indexing takes ~25 s. |
+| `--llm` | Local LLM (Ollama, `qwen3:8b`) writes the interpretation and answers the chat. Without it the report keeps «[A completar per l'especialista]». |
+| `--names` | Show the folder name («DMD») instead of «Cas 01». It shows the answer next to the ranking. |
+| `--port 8770` | Another port, if 8765 is taken. |
+
+The **+** button next to «Pacients» uploads another case from the browser.
+
+## 4. Other entry points
+
+```powershell
+python -m muscledecode C:\path\to\cases\lama2 --musclemap ..\MuscleMap --papers "C:\path\to\papers" --llm   # one case → Catalan report on screen
+python -m validation.evaluate --cases C:\path\to\cases --musclemap ..\MuscleMap                             # is the real disease in the top 3?
+```
+
+Neither writes anything to disk.
 
 ## Data rules (mandatory)
 
-1. No patient data enters the repo: no DICOM, NIfTI, masks, screenshots of a case or inventories.
-2. Data lives outside the repo folder.
-3. Always `git add` with explicit paths. Never `git add .` or `git add -A`. Run `git status -sb` before each commit.
-4. No images or DICOM headers to cloud services.
+1. No patient data in the repo: no DICOM, NIfTI, masks, screenshots of a case or inventories.
+2. Cases live outside the repo folder.
+3. `git add` with explicit paths only. Never `git add .` or `git add -A`. Run `git status -sb` before each commit.
+4. No images or DICOM headers to cloud services. Share only aggregate numbers.
 5. Tests use synthetic data only.
-
-## Run the tests
-
-```
-pip install -e .[test]
-pytest
-```
-
-To run the evaluation on the 8 labelled cases or open the viewer, see [`docs/RUN.md`](docs/RUN.md).

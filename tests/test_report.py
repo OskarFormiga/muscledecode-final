@@ -54,3 +54,15 @@ def test_report_with_and_without_llm():
     assert summary(results, load_sheets()) in without and "afectats" in summary(results, load_sheets())
     report = make_report(results, {}, comparison, library, FakeLLM())
     assert "[1]" in report and "[99]" not in report.split("<details>")[0]
+
+
+def test_the_result_in_words_comes_from_the_grades_and_the_ranking():
+    from muscledecode.report.words import in_words
+    sheets, results = load_sheets(), textbook_case("lama2")
+    comparison = compare(results, signs={})
+    words = {w["k"]: w["text"] for w in in_words(results, {}, comparison, sheets)}
+    assert words["patro"].startswith("Afectació simètrica de predomini a la cuixa")
+    assert "l'adductor major (3)" in words["patro"]                              # its grade in the table
+    assert words["per_que"].startswith(f"El patró s'assembla més al descrit per a {comparison.top[0].label.split(' (')[0]}")
+    assert ("Diferència clara" if comparison.conclusive else "No concloent") in words["confianca"]
+    assert "no_avaluables" not in words                                         # every muscle has a grade
