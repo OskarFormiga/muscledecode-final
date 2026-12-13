@@ -170,3 +170,8 @@ Some studies repeat the same region with another field of view (different frame 
 
 - Four themes for the viewer: Clar (default), Vall d'Hebron (blue #004eb3 and Raleway), Fosc and Daltonisme (Mercuri grades on a blue scale, red/green avoided). Each is only a block of CSS variables on `html[data-theme]`; the chrome's literal colours became variables so no style is duplicated. The grade colours drawn by the script are read from the active theme.
 - The choice is a screen preference stored in the browser (`localStorage`), never patient data. The printable and the long reports keep the one palette of `report/style.py`.
+
+## Vall d'Hebron logo and justified reports
+
+- The hospital's logo (`ui/logo/vh.svg`, unmodified) sits at the top of the sidebar and, only its symbol at 6 % opacity, in the bottom right corner of the Prediagnòstic screen, behind the content; never over the image screen, never printed. White in the Fosc theme by a CSS filter; no second drawn file.
+- Both reports carry it at the top left (10 mm high) instead of the two-circle MuscleDecode mark; the scientific report embeds it so it still loads nothing from outside. Their running text is justified (`hyphens:auto`; references, tables and captions stay left-aligned) and their section titles share size, weight, case, spacing and colour.

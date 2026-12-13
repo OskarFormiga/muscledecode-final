@@ -146,3 +146,39 @@ def test_patient_stack_shows_each_height_once_from_the_widest_series():
     stack = viewer_stack([leg, pelvis, thigh], [set(range(12))] * 3, main)
     assert [i for i, _, _ in stack] == [1] * 12 + [2] * 12 + [0] * 12
     assert duplicates([leg, pelvis, thigh], stack, main) == {}
+
+
+def test_the_vall_dhebron_logo_is_served_unmodified_and_nothing_else_under_logo(tmp_path):
+    import hashlib
+    server = serve(App(Cases(tmp_path, ThighSegmenter())), 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_port}"
+    with urllib.request.urlopen(base + "/logo/vh.svg") as response:
+        assert response.status == 200 and response.headers["Content-Type"] == "image/svg+xml"
+        assert hashlib.sha256(response.read()).hexdigest().startswith("0fdcf160e561f5e0")   # the owner's file, as is
+    for path in ("/logo/other.svg", "/logo/", "/logo/vh.svg.bak"):
+        try:
+            urllib.request.urlopen(base + path)
+            raise AssertionError(f"{path} must not be served")
+        except urllib.error.HTTPError as error:
+            assert error.code == 404
+    server.shutdown()
+
+
+def test_the_scientific_report_embeds_the_logo_and_loads_nothing_from_outside(dicom_case, tmp_path):
+    import base64
+    import re
+    shutil.copytree(dicom_case, tmp_path / "tk2")
+    cases = Cases(tmp_path, ThighSegmenter())
+    cases._run()
+    server = serve(App(cases), 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    with urllib.request.urlopen(f"http://127.0.0.1:{server.server_port}/api/m/cientific/Cas%2001", b"{}") as r:
+        page = r.read().decode()
+    server.shutdown()
+    logo = re.search(r'<img class="vhlogo" src="data:image/svg\+xml;base64,([^"]+)" alt="([^"]+)"', page)
+    assert logo and logo.group(2) == "Vall d&#x27;Hebron Barcelona Hospital Campus"
+    original = Path(__file__).parents[1] / "muscledecode" / "ui" / "logo" / "vh.svg"
+    assert base64.b64decode(logo.group(1)) == original.read_bytes()
+    assert all(link.startswith("data:") for link in re.findall(r'(?:src=|href=|url\()"?([^")\s]+)', page))
+    assert '<html lang="ca">' in page

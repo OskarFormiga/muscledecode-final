@@ -25,6 +25,7 @@ The standard library covers the rest: the HTTP server, PNG encoding, BM25 and th
 | Ollama | any recent release | local LLM server on 127.0.0.1:11434 |
 | qwen3:8b | Ollama tag | writes the interpretation and answers the chat |
 | Raleway | 4.026 (variable, weights 100–900) | the printable report's typeface, bundled in `muscledecode/ui/fonts/` with its licence (SIL Open Font License 1.1); served locally at `/font/raleway.ttf` |
+| Vall d'Hebron logo | `muscledecode/ui/logo/vh.svg` (master RGB, blue, unmodified) | trademark of its owner, Vall d'Hebron Barcelona Hospital Campus; used in the viewer (sidebar and faint background symbol) and at the top of both reports; served at `/logo/vh.svg` and embedded in the scientific report |
 | Node.js | 20.19.5 | only to check the viewer's script syntax (`node --check`) |
 
 ## Full environment (pip freeze)
