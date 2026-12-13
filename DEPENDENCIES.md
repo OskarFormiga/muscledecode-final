@@ -24,6 +24,7 @@ The standard library covers the rest: the HTTP server, PNG encoding, BM25 and th
 | MuscleMap | git `35a2138` (2026-10-25), wholebody weights v1.4 | segmentation model, https://github.com/MuscleMap/MuscleMap (MIT) |
 | Ollama | any recent release | local LLM server on 127.0.0.1:11434 |
 | qwen3:8b | Ollama tag | writes the interpretation and answers the chat |
+| Raleway | 4.026 (variable, weights 100–900) | the printable report's typeface, bundled in `muscledecode/ui/fonts/` with its licence (SIL Open Font License 1.1); served locally at `/font/raleway.ttf` |
 | Node.js | 20.19.5 | only to check the viewer's script syntax (`node --check`) |
 
 ## Full environment (pip freeze)
