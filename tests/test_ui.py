@@ -113,7 +113,7 @@ def test_a_case_uploaded_from_the_viewer_is_processed_under_its_name(dicom_case,
 
 def test_patient_stack_shows_each_height_once_from_the_widest_series():
     from muscledecode.contract import Volume
-    from muscledecode.ui.cases import viewer_stack
+    from muscledecode.ui.cases import duplicates, viewer_stack
 
     def series(origin_z, n, pixel):                          # 8 mm slices, 100×100 pixels
         return Volume(np.zeros((n, 100, 100), np.float32), (pixel, pixel, 8.0), (0.0, 0.0, origin_z),
@@ -124,3 +124,11 @@ def test_patient_stack_shows_each_height_once_from_the_widest_series():
     heights = [h for _, _, h in stack]
     assert heights == sorted(heights, reverse=True) and len(stack) == 12
     assert {i for i, _, _ in stack} == {1}                   # never jumps to the narrow series
+    assert duplicates([narrow, wide], stack) == {0: 1}       # the narrow one is marked as a duplicate of the wide
+
+    # stations with the table moved: every station has the same heights, the region decides the order
+    leg, pelvis, thigh = series(0.0, 12, 0.9), series(2.0, 12, 0.9), series(-3.0, 12, 0.9)
+    main = ["leg", "pelvis", "thigh"]
+    stack = viewer_stack([leg, pelvis, thigh], [set(range(12))] * 3, main)
+    assert [i for i, _, _ in stack] == [1] * 12 + [2] * 12 + [0] * 12
+    assert duplicates([leg, pelvis, thigh], stack, main) == {}

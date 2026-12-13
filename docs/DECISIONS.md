@@ -147,3 +147,9 @@ Some studies repeat the same region with another field of view (different frame 
 
 - `--names` shows each case's folder name instead of «Cas 01». It is off by default: the folders are named after the disease, so on screen the name gives away the answer next to the ranking. URLs and ids stay «Cas NN».
 - The **+** button uploads a DICOM folder from the browser: one POST per file to `/api/pujar/<id>/<n>`, then `/api/pujar/<id>/fi` with the name. The server writes the files to a temporary folder, reads them with the same ingestion and deletes the folder; the case then goes through blocks 2–4 like the others. Still 127.0.0.1 only.
+
+## Explainability, stack order and duplicated series (13 Dec)
+
+- **«En paraules»** (`report/words.py`): four template sentences (pattern, why the first, confidence, not evaluable) built only from grades, signs and the comparator, shown at the top of «Prediagnòstic» and in both reports. No LLM, so every word can be traced to a number. No change to the scoring.
+- **Stack order:** some scanners give every station the same heights, so the stack is ordered by the region each series shows (pelvis, thigh, leg), then by height.
+- **Duplicated series:** a series whose heights are already shown by another series of the same region is marked «dup.» and left out of the case total; it can still be opened alone. The eye icon hides a series from the case total. Both change only what the viewer shows: grades and ranking stay the same.
