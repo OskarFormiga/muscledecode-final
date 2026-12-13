@@ -1521,9 +1521,13 @@ async function efectives(){
   const d0=S.dades0, cr=S.cor[S.pac]||{}; if(!d0||!Object.keys(cr).length) return d0;
   return API.corregeix(S.pac, cr);
 }
-async function recalcula(){ const p=S.pac, d=await efectives(); if(S.pac!==p) return; S.dades=d; S.totes=d?.totes||null; if(!S.patro||!F.diseases.some(r=>r.id===S.patro)) S.patro=S.dades?.top?.[0]?.id||null;
+async function recalcula(){ const p=S.pac; let d;
+  try{ d=await efectives(); }catch(err){ if(S.pac===p&&S.corPrev!==undefined){ S.cor[p]=S.corPrev; S.corPrev=undefined; return recalcula(); } throw err; }
+  S.corPrev=undefined; if(S.pac!==p) return; S.dades=d; S.totes=d?.totes||null; if(!S.patro||!F.diseases.some(r=>r.id===S.patro)) S.patro=S.dades?.top?.[0]?.id||null;
   pintaParaules(); pintaTop(); pintaPatro(); pintaResum(); pintaSugg(); pintaSignatura(); pintaPanell(); $("llista").dataset.sig=""; pintaLlista(); if(cur) pintaCantons(); }
-function corregeix(id,c,g){ const m0=S.dades0?.taula?.find(x=>x.id===id)?.[c]?.grau, P=(S.cor[S.pac] ||= {});
+function corregeix(id,c,g){ if(!F.muscles.some(m=>m.id===id)) return;      // only sheet muscles are graded (bones and others: no)
+  S.corPrev=JSON.parse(JSON.stringify(S.cor[S.pac]||{}));                     // back to this if the server refuses the change
+  const m0=S.dades0?.taula?.find(x=>x.id===id)?.[c]?.grau, P=(S.cor[S.pac] ||= {});
   if(m0!==undefined&&String(m0)===String(g)){ if(P[id]){ delete P[id][c]; if(!Object.keys(P[id]).length) delete P[id]; } }
   else (P[id] ||= {})[c]=g;
   if(S.signats[S.pac]){ delete S.signats[S.pac]; S.avisSig=true; }
@@ -1587,7 +1591,7 @@ function muntaPic(box,cols,dz){
       r.cv.addEventListener("mousemove",ev=>{ const L=lbl(ev); if(!L||L.o.os){ delete r.cv.dataset.tip; $("tip").style.display="none"; return; } r.cv.dataset.tip=L.o.tip; mostraTip(r.cv,ev.clientX,ev.clientY); });
       r.cv.addEventListener("mouseleave",()=>$("tip").style.display="none");
       if(col.edit) r.cv.addEventListener("click",ev=>{ ev.stopPropagation(); const L=lbl(ev); if(!L||L.o.os) return; const X=ev.clientX, Y=ev.clientY;
-        obreEditor(idFitxa(L.e.base), L.e.costat, {getBoundingClientRect:()=>({left:X,right:X,top:Y,bottom:Y})}); });
+        if(F.muscles.some(m=>m.id===idFitxa(L.e.base))) obreEditor(idFitxa(L.e.base), L.e.costat, {getBoundingClientRect:()=>({left:X,right:X,top:Y,bottom:Y})}); });
       grid.append(cell); } }
   box.append(grid); }
 function pintaPatro(){
