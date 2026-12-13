@@ -51,25 +51,74 @@ def _findings(disease, grades, signs, sheets):
                               citation.get(c["ref"], c["ref"]), c["page"])
 
 
-def rank(results, signs, sheets=None):
-    """Every disease, most compatible first."""
-    sheets = sheets or load_sheets()
+def candidates(results, signs, sheets):
+    """Every disease with its compat and findings, unsorted. Shared by every ranking strategy."""
     grades = worst_grades(results, sheets)
-    ranking = []
+    out = []
     for d in sheets["diseases"]:
         found = list(_findings(d["id"], grades, signs, sheets))
         total = sum(f.weight for f in found)
-        compat = round(100 * sum(f.weight * f.agreement for f in found) / total, 1) if total else None
+        exact = 100 * sum(f.weight * f.agreement for f in found) / total if total else None
         by_weight = sorted(found, key=lambda f: -f.weight)
-        ranking.append(Candidate(d["id"], d["label_ca"], compat,
-                                 tuple(f for f in by_weight if f.agreement == 1 and f.expected != "variable"),
-                                 tuple(f for f in by_weight if f.agreement == 0), tuple(by_weight)))
-    return sorted(ranking, key=lambda c: -1 if c.compat is None else -c.compat)
+        out.append((exact, Candidate(d["id"], d["label_ca"], None if exact is None else round(exact, 1),
+                                     tuple(f for f in by_weight if f.agreement == 1 and f.expected != "variable"),
+                                     tuple(f for f in by_weight if f.agreement == 0), tuple(by_weight))))
+    return out
 
 
-def compare(results, signs, sheets=None):
-    """Top 3 with supporting and penalising findings; "no concloent" if the first two are almost tied."""
-    ranking = rank(results, signs, sheets)
-    first, second = (c.compat or 0 for c in ranking[:2])
-    gap = round(first - second, 1)
-    return Comparison(tuple(ranking[:TOP]), gap >= NOT_CONCLUSIVE_GAP, gap)
+class RankingStrategy:
+    """How the sheets are ordered and when the result is conclusive (Strategy pattern).
+
+    Every strategy shares the compat score and the findings; it decides only the order and the verdict."""
+
+    name = ""
+    gap_unit = ""                # what `Comparison.gap` is measured in, for the viewer and the sentences
+
+    def rank(self, results, signs, sheets):
+        raise NotImplementedError
+
+    def compare(self, results, signs, sheets):
+        raise NotImplementedError
+
+
+class CompatRanking(RankingStrategy):
+    """Default: most compatible first; "no concloent" if the first two are within NOT_CONCLUSIVE_GAP points."""
+
+    name, gap_unit = "compat", "punts"
+
+    def rank(self, results, signs, sheets):
+        ranking = [c for _, c in candidates(results, signs, sheets)]
+        return sorted(ranking, key=lambda c: -1 if c.compat is None else -c.compat)
+
+    def compare(self, results, signs, sheets):
+        ranking = self.rank(results, signs, sheets)
+        first, second = (c.compat or 0 for c in ranking[:2])
+        gap = round(first - second, 1)
+        return Comparison(tuple(ranking[:TOP]), gap >= NOT_CONCLUSIVE_GAP, gap, strategy=self.name)
+
+
+STRATEGIES = {"compat": CompatRanking}
+_active = CompatRanking()
+
+
+def use(name):
+    """Select the ranking strategy for the whole process (CLI flag --ranking)."""
+    global _active
+    if name not in STRATEGIES:
+        from muscledecode.comparator import chance  # noqa: F401  registers "chance"
+    _active = STRATEGIES[name]()
+    return _active
+
+
+def active():
+    return _active
+
+
+def rank(results, signs, sheets=None, strategy=None):
+    """Every disease, ordered by the active strategy."""
+    return (strategy or _active).rank(results, signs, sheets or load_sheets())
+
+
+def compare(results, signs, sheets=None, strategy=None):
+    """Top 3 with supporting and penalising findings, and the verdict of the active strategy."""
+    return (strategy or _active).compare(results, signs, sheets or load_sheets())

@@ -107,7 +107,10 @@ def why_first(comparison, sheets):
         items = [_item(f, sheets) for f in fits if f.expected == expected and not _is_sign(f.item)]
         if items:
             parts.append(f"{_join(items)} {word}{'s' if len(items) > 1 else ''}")
-    text = f"El patró s'assembla més al descrit per a {_short(c.label)} (compatibilitat {_n(c.compat)})"
+    text = f"El patró s'assembla més al descrit per a {_short(c.label)} (compatibilitat {_n(c.compat)}"
+    if c.chance is not None:      # "chance" strategy: what the same grades would give placed at random
+        text += f"; amb els mateixos graus repartits a l'atzar s'esperaria {_n(c.chance)}"
+    text += ")"
     text += f" perquè hi coincideixen {' i '.join(parts)}." if parts else "."
     signs = [_label(f.item, sheets) for f in fits if _is_sign(f.item) and f.expected == "yes"]
     if signs:
@@ -133,16 +136,26 @@ def confidence(comparison, sheets):
     if len(comparison.top) < 2:
         return None
     a, b = comparison.top[:2]
+    if not comparison.fits:
+        return ("Cap fitxa destaca sobre l'atzar: cap compatibilitat supera prou la que donarien els mateixos graus "
+                "repartits a l'atzar entre els músculs. Les fitxes es mostren només per transparència.")
+    unit = "punts" if comparison.strategy == "compat" else "de z (desviacions per sobre de l'atzar)"
+    gap = f"{_n(comparison.gap)} {unit}"
     if comparison.conclusive:
-        return f"Diferència clara amb el segon ({_short(b.label)}, {_n(b.compat)}): {_n(comparison.gap)} punts."
+        return f"Diferència clara amb el segon ({_short(b.label)}, {_n(b.compat)}): {gap}."
     fa, fb = {f.item: f for f in a.findings}, {f.item: f for f in b.findings}
     split = [k for k in fa if k in fb and fa[k].expected != fb[k].expected]
-    text = f"No concloent: {_short(a.label)} i {_short(b.label)} estan a {_n(comparison.gap)} punts"
+    text = f"No concloent: {_short(a.label)} i {_short(b.label)} estan a {gap}"
     if split:
         k = max(split, key=lambda k: fa[k].weight + fb[k].weight)
         what = _item(fa[k], sheets) if _is_sign(k) else f"l'estat {_of(muscle_name(k, sheets))}"
         text += f"; els separa sobretot {what}"
     return text + ". Cal valorar-ho amb la clínica."
+
+
+def verdict(comparison):
+    """'concloent', 'no_concloent' or 'cap_destaca' (the last only with the "chance" strategy)."""
+    return "cap_destaca" if not comparison.fits else "concloent" if comparison.conclusive else "no_concloent"
 
 
 def not_evaluable(results, sheets):

@@ -72,6 +72,9 @@ class Candidate:
     supports: tuple              # Findings that fit
     against: tuple               # Findings that penalise
     findings: tuple = ()         # every Finding that counted, heaviest first (the viewer explains the score)
+    chance: float | None = None  # "chance" strategy only: mean compat of the same grades shuffled among the muscles
+    chance_sd: float | None = None
+    z: float | None = None       # (compat − chance) / sd: what the "chance" strategy orders by
 
 
 @dataclass(frozen=True)
@@ -80,4 +83,7 @@ class Comparison:
 
     top: tuple
     conclusive: bool
-    gap: float                   # compat of the 1st minus the 2nd
+    gap: float                   # 1st minus 2nd: compat points ("compat") or z ("chance")
+    fits: bool = True            # False: no sheet stands out from chance ("cap fitxa destaca"; "chance" only)
+    z_needed: float | None = None
+    strategy: str = "compat"

@@ -590,6 +590,10 @@ kbd{font:11.5px ui-monospace,Consolas,monospace;border:1px solid var(--line2);bo
 .alt:focus-visible{outline:2px solid var(--acc)}
 .dxm{min-width:0}
 .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:8px}
+.vrd{margin-left:6px;font-size:11px;font-weight:600;border-radius:4px;padding:1px 6px;border:1px solid}
+.vrd.concloent{color:#1f6f43;background:#eef8f1;border-color:#cfe9d8}
+.vrd.no_concloent{color:#8a5a00;background:#fdf8ec;border-color:#f0dcb0}
+.vrd.cap_destaca{color:#6b7280;background:#f4f5f7;border-color:#e1e3e8}
 .rkp{font-size:11.5px;color:var(--acc);background:var(--acc-bg);border-radius:4px;padding:1px 6px}
 .hn{font-size:24px;font-weight:600;margin-top:6px;line-height:1.15}
 .hs{color:var(--mut);font-size:13px;margin-top:2px}
@@ -1696,7 +1700,7 @@ function recuperacio(ctx, preg){
   } else if(/simetr|asimetr/.test(q)){
     out.push(R.asi.length?`Asimetria (≥2 graus) a: ${R.asi.map(r=>esc(nomMusc(r.id))).join(", ")}.`:"Patró simètric: cap múscul difereix ≥2 graus entre D i E.");
   } else if(/per que|perque|primer|top|compatib|patro/.test(q) && top[0]){
-    const r=top[0]; out.push(`<b>${esc(curt(r.nom))}</b> encapçala amb ${r.compat}/100${d.concloent?"":" (no concloent: marge "+d.gap+")"}.`);
+    const r=top[0]; out.push(`<b>${esc(curt(r.nom))}</b> encapçala amb ${r.compat}/100${d.veredicte==="concloent"?"":" ("+VERD[d.veredicte]?.t.toLowerCase()+": marge "+fmt(d.gap)+" "+unitat(d)+")"}.`);
     const ok=r.musc.filter(x=>x.acord===1&&x.pes>=2).slice(0,3), ko=r.musc.filter(x=>x.acord===0).slice(0,2);
     if(ok.length) out.push("Músculs clau coincidents: "+ok.map(x=>`${esc(nomMusc(x.m))} ${ST_CA[x.esperat]} ${addF(cita(r.id,x.m))}`).join(" · "));
     if(ko.length) out.push("En contra: "+ko.map(x=>`${esc(nomMusc(x.m))} (esperat ${ST_CA[x.esperat]}, grau ${x.grau}) ${addF(cita(r.id,x.m))}`).join(" · "));
@@ -1806,6 +1810,11 @@ function filaX(r,ex){
      <div class="qm">${esc(ref?.cite||c.ref)}${c.page?` · pàgina ${c.page}`:""}${c.quote_verified?` · <span class="ver">frase verificada al PDF</span>`:""}${ref?.n?` · n = ${esc(ref.n)}`:""}${c.note?` · ${esc(c.note)}`:""}</div>
      ${ce?.key!==undefined?`<span class="lnk" data-veure="${r.m}">Veure aquest múscul a la imatge</span>`:""}</td></tr>`:"");
 }
+/* Veredicte del comparador (l'estratègia del servidor decideix; aquí només es mostra) */
+const VERD={concloent:{t:"Concloent",h:"El primer supera clarament el segon"},
+  no_concloent:{t:"No concloent",h:"Els dos primers estan massa a prop"},
+  cap_destaca:{t:"Cap fitxa destaca",h:"Cap compatibilitat supera prou la que donarien els mateixos graus a l'atzar"}};
+const unitat=d=>d.estrategia==="chance"?"de z":"punts";
 /* En paraules: frases fixes del servidor (graus, signes i fitxes; sense LLM) */
 const ENP={patro:"Patró",per_que:"Per què",confianca:"Confiança",no_avaluables:"No avaluables"};
 function pintaParaules(){ const w=S.dades?.en_paraules||[], box=$("paraules"); box.hidden=!w.length;
@@ -1845,7 +1854,7 @@ function pintaTop(){
     why=`<div class="why"><div class="wh"><span>Per què <b>${esc(A.curt)}</b> queda ${dd>=0?"per sobre de":"per sota de"} <b>${esc(B.curt)}</b> (${fmt(B.compat)})</span><span class="num">${dd>=0?"+":"−"}${p1(Math.abs(dd))} punts</span></div>
       <div class="wc"><div><div class="wl">Afavoreix ${esc(A.curt)}</div><ul>${pro.map(li).join("")||"<li class='note'>Res rellevant.</li>"}</ul></div><div><div class="wl">Afavoreix ${esc(B.curt)}</div><ul>${con.map(li).join("")||"<li class='note'>Res rellevant.</li>"}</ul></div></div></div>`; }
   const main=`<div class="dxm">
-    <div class="hero"><div class="hl"><span class="rkp">${rank}r de ${tot.length}</span><div class="hn">${esc(nm)}</div>${rest.length?`<div class="hs">${esc(rest.join(" (").replace(/\)$/,""))}</div>`:""}${rr?.te_cas===false?`<div class="hs">Sense cas a la cohort</div>`:""}</div>
+    <div class="hero"><div class="hl"><span class="rkp">${rank}r de ${tot.length}</span>${rank===1&&VERD[S.dades?.veredicte]?`<span class="vrd ${S.dades.veredicte}" title="${VERD[S.dades.veredicte].h}">${VERD[S.dades.veredicte].t}</span>`:""}<div class="hn">${esc(nm)}</div>${rest.length?`<div class="hs">${esc(rest.join(" (").replace(/\)$/,""))}</div>`:""}${rr?.te_cas===false?`<div class="hs">Sense cas a la cohort</div>`:""}</div>
       <div class="hr"><div class="hv num">${fmt(rr?.compat)}<small>/100</small></div><div class="hsub">compatibilitat, no és probabilitat${mod}</div></div></div>
     ${strip(A,true)}<div class="hcount"><span>${marca(1)}${n(1)} músculs coincideixen</span><span>${marca(.5)}${n(.5)} parcials</span><span>${marca(0)}${n(0)} en contra</span><span style="color:var(--faint)">○ ${A.fora.filter(f=>!f.s).length} músculs no compten</span><span>signes ${ns.filter(r=>r.a).length} de ${ns.length}</span></div>
 ${motius(A,rr)}
@@ -1910,7 +1919,7 @@ function pintaResum(){
   if(sp.length) F2.push(["Signes",sp.join("")]);
   if(R.na.length) F2.push(["No avaluables",`${R.na.map(x=>`<span class="mlink rl" data-id="${x.id}">${esc(nomMusc(x.id))}</span>`).join(", ")} <span class="mt">· no es consideren conservats</span>`]);
   const t0=d.top?.[0], t1=d.top?.[1];
-  if(t0) F2.push(["Orientació",`<b>${esc(curt(t0.nom))}</b> ${fmt(t0.compat)}${t1?` <span class="mt">· següent ${esc(curt(t1.nom))} ${fmt(t1.compat)}</span>`:""}${d.concloent?"":` <span class="nc2">No concloent (&lt;5 punts)</span>`}`]);
+  if(t0) F2.push(["Orientació",`<b>${esc(curt(t0.nom))}</b> ${fmt(t0.compat)}${t1?` <span class="mt">· següent ${esc(curt(t1.nom))} ${fmt(t1.compat)}</span>`:""}${d.veredicte==="concloent"?"":` <span class="nc2">${VERD[d.veredicte]?.t||"No concloent"}</span>`}`]);
   box.innerHTML=`<div class="rh"><span>Resum del cas</span><span class="rs" title="Generat automàticament a partir dels graus i signes, sense LLM">automàtic</span></div>
     <p class="lead">${P[0]}</p><div class="rgrid">${cols}</div>${F2.length?`<div class="rfoot">${F2.map(([k,v])=>`<div><span class="k">${k}</span><span class="v">${v}</span></div>`).join("")}</div>`:""}`;
   box.querySelectorAll(".mlink").forEach(b=>b.onclick=()=>mostraMusculs([b.dataset.id]));
@@ -2014,7 +2023,7 @@ async function exportar(){
           ${R.na.length?`<div class="sub">No avaluables</div><div class="chips">${xips(R.na,x=>`<span class="ch na">${esc(nomMusc(x.id))} <b>${x.costats.join("/")}</b></span>`)}</div>`:""}
           ${cors.length?`<p class="note2" style="margin-top:8px">* Grau corregit pel metge: ${cors.join("; ")}. La compatibilitat s'ha recalculat amb aquests graus.</p>`:""}</div></div></div>
     <div class="sec"><h2>Patró muscular${nomPatro?` · pacient i ${nomPatro} esperat`:""}</h2><div class="pic" id="infPic"></div></div>
-    <div class="sec"><h2>Orientació diagnòstica</h2><p class="note2">Compatibilitat 0–100 amb patrons publicats; no és una probabilitat.${d.concloent?"":` No concloent: marge de ${fmt(d.gap)} punts entre els dos primers.`}</p>${top}${cites}</div>
+    <div class="sec"><h2>Orientació diagnòstica</h2><p class="note2">Compatibilitat 0–100 amb patrons publicats; no és una probabilitat.${d.veredicte==="cap_destaca"?" Cap fitxa destaca sobre l'atzar: les fitxes es mostren només per transparència.":d.concloent?"":` No concloent: marge de ${fmt(d.gap)} ${unitat(d)} entre els dos primers.`}${d.estrategia==="chance"?" Ordenat per l'excés sobre l'atzar (mateixos graus barrejats entre músculs).":""}</p>${top}${cites}</div>
     <div class="sec"><h2>Interpretació</h2><p>${esc(B.interpretacio)}</p>${B.fonts.length?`<p class="note2">${B.fonts.map((f,i)=>`[${i+1}] ${esc(f.ref)}, p. ${esc(f.pag)}`).join(" · ")}</p>`:""}</div>
     ${S.impr[S.pac]?`<div class="sec"><h2>Impressió del metge</h2><p>${esc(S.impr[S.pac])}</p></div>`:""}
     <div class="disc"><b>Limitacions.</b> ${B.limitacions.map(esc).join(" ")}</div>

@@ -57,6 +57,7 @@ Open **http://127.0.0.1:8765/**. Each case appears in the side bar when its seri
 | `--llm` | Local LLM (Ollama, `qwen3:8b`) writes the interpretation and answers the chat. Without it the report keeps «[A completar per l'especialista]». |
 | `--names` | Show the folder name («DMD») instead of «Cas 01». It shows the answer next to the ranking. |
 | `--port 8770` | Another port, if 8765 is taken. |
+| `--ranking chance` | Order the diseases by how much they beat the same grades shuffled at random, with the verdict «Cap fitxa destaca» (default `compat`: order by compatibility). |
 
 The **+** button next to «Pacients» uploads another case from the browser.
 
