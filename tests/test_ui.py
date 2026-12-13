@@ -1,3 +1,4 @@
+from pathlib import Path
 import json
 import shutil
 import threading
@@ -84,7 +85,17 @@ def test_viewer_serves_the_synthetic_case(dicom_case, tmp_path):
     report = call("/api/m/informe/Cas 01", {})
     assert "Vast intermedi (grau 2)".lower() in report["resum"].lower()   # summary built from the grades
     assert report["interpretacio"] == GAP                               # no LLM: a gap for the specialist
+    with urllib.request.urlopen(base + "/api/m/cientific/Cas%2001", b'{"correccions": {"vastus_intermedius": {"E": 0}}}') as r:
+        page = r.read().decode()                                        # the long report, same data as the viewer
+    assert page.startswith("<!DOCTYPE html>") and "<script" not in page and "@font-face" in page
+    assert "Vast intermedi" in page and "0*" in page and "tk2" not in page   # the correction is marked; no folder name
     server.shutdown()
+
+
+def test_the_reports_and_the_viewer_share_one_palette():
+    from muscledecode.report.style import PALETTE
+    viewer = (Path(__file__).parents[1] / "muscledecode" / "ui" / "visor.html").read_text(encoding="utf-8").lower()
+    assert all(colour in viewer for colour in PALETTE.values())
 
 
 def test_a_case_uploaded_from_the_viewer_is_processed_under_its_name(dicom_case, tmp_path):

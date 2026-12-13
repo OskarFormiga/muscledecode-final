@@ -39,6 +39,8 @@ Every block takes and returns the frozen dataclasses of [`muscledecode/contract.
 | `report/words.py` | «En paraules»: the result in four template sentences (pattern, why the first, confidence, not evaluable). No LLM. |
 | `report/library.py`, `retrieve.py` | Passages of the papers and sheets, BM25 search filtered by the top-3 diseases. |
 | `report/writer.py` | Local LLM (Ollama, loopback only) writes the interpretation from facts + passages. |
+| `report/scientific.py` | Long technical report: one self-contained HTML page that only formats `patient_view` + `report_view`. |
+| `report/style.py` | The one palette (and embedded Raleway) shared by both reports; a test checks the viewer uses the same colours. |
 | `report/checker.py` | Removes any LLM sentence with an invented citation, a wrong grade or diagnostic wording. |
 | `ui/cases.py` | Runs blocks 1–4 for every case in a background thread; builds the viewer stack. |
 | `ui/server.py` | stdlib HTTP server, routes, uploads, CLI. |
@@ -57,6 +59,7 @@ Every block takes and returns the frozen dataclasses of [`muscledecode/contract.
 | `GET /api/pacient/<patient>` | Grades table, ranking, signs, «En paraules» (`en_paraules`) |
 | `POST /api/pacient/<patient>` | Same, after the specialist corrects grades |
 | `POST /api/m/informe/<patient>` | Printable report (`en_paraules`, summary, interpretation, sources) |
+| `POST /api/m/cientific/<patient>` | Long technical report (HTML) with the same data and LLM text as the printable one |
 | `POST /api/m/llm` | Chat answer from the local LLM or the sheets' quotes |
 | `POST /api/pujar/<id>/<n>`, `/api/pujar/<id>/fi` | Upload a case folder file by file, then process it |
 

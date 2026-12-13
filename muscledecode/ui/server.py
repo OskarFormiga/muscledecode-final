@@ -103,6 +103,7 @@ class Handler(BaseHTTPRequestHandler):
             (r"/api/pacient/([\w ]+)", lambda pid: (p := app.patient(pid))
              and views.patient_view(p, app.sheets, self._body().get("correccions"))),
             (r"/api/m/informe/([\w ]+)", self._report),
+            (r"/api/m/cientific/([\w ]+)", self._scientific),
             (r"/api/m/llm", self._chat),
             (r"/api/pujar/(\w{1,40})/(\d{1,5})", self._upload_file),
             (r"/api/pujar/(\w{1,40})/fi", self._upload_end),
@@ -142,8 +143,9 @@ class Handler(BaseHTTPRequestHandler):
             return None
         return draw(s, z), "image/png"
 
-    def _report(self, pid):
-        p, corrections = self.app.patient(pid), self._body().get("correccions") or {}
+    def _report(self, pid, corrections=None):
+        p = self.app.patient(pid)
+        corrections = self._body().get("correccions") or {} if corrections is None else corrections
         if p is None:
             return None
         key = (pid, json.dumps(corrections, sort_keys=True))
@@ -153,6 +155,13 @@ class Handler(BaseHTTPRequestHandler):
         if self.app.llm is None or (report["resum"], report["interpretacio"]) != (GAP, GAP):
             self.app.reports[key] = report        # a report whose LLM call failed is not kept: the next request retries
         return report
+
+    def _scientific(self, pid):
+        """The long report: the same data as the printable one (and the same cached LLM text), as an HTML page."""
+        corrections = self._body().get("correccions") or {}
+        report = self._report(pid, corrections)
+        return report and (views.scientific_view(self.app.patient(pid), corrections, self.app.sheets, report),
+                           "text/html; charset=utf-8")
 
     def _chat(self):
         if self.app.llm is None:              # the viewer then answers by searching the sheets' quotes

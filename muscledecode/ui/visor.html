@@ -442,7 +442,7 @@ kbd{font:11.5px ui-monospace,Consolas,monospace;border:1px solid var(--line2);bo
 #prev .pbar .btn:hover{background:#2f343b}
 #prev .pbar .btn.pri{background:#fff;color:#1f2328;border-color:#fff}
 @font-face{font-family:"Raleway";font-style:normal;font-weight:100 900;font-display:swap;src:url(/font/raleway.ttf) format("truetype")}
-#informe{box-sizing:border-box;width:210mm;min-height:297mm;margin:24px auto 0;padding:15mm 16mm 12mm;background:#fff;color:#212529;box-shadow:0 2px 14px rgba(0,0,0,.14);
+#informe{font-variant-numeric:lining-nums tabular-nums;box-sizing:border-box;width:210mm;min-height:297mm;margin:24px auto 0;padding:15mm 16mm 12mm;background:#fff;color:#212529;box-shadow:0 2px 14px rgba(0,0,0,.14);
   font:9.5pt/1.45 Raleway,"Segoe UI",Arial,"Helvetica Neue",sans-serif;display:flex;flex-direction:column}
 #informe *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #informe .rh{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;padding-bottom:8px;border-bottom:2px solid #004eb3}
@@ -954,7 +954,7 @@ details.sec[data-sec="tall"]>summary{white-space:nowrap}
     <p class="note">D = dreta, E = esquerra del pacient. La dreta del pacient és a l'esquerra de la imatge.</p>
   </div>
 </div>
-<div id="prev" role="dialog" aria-modal="true" aria-label="Informe"><div class="pbar"><span class="t">Vista prèvia de l'informe · A4</span><span class="grow"></span><button class="btn" id="bPrevX" title="Tancar (Esc)">Tancar</button><button class="btn pri" id="bPrint">Imprimir o desar en PDF</button></div><div id="informe"></div></div>
+<div id="prev" role="dialog" aria-modal="true" aria-label="Informe"><div class="pbar"><span class="t">Vista prèvia de l'informe · A4</span><span class="grow"></span><button class="btn" id="bPrevX" title="Tancar (Esc)">Tancar</button><button class="btn" id="bExtens" title="Informe tècnic complet (mètode, resultats, comparació, referències) en un fitxer HTML">Descarregar l'informe extens</button><button class="btn pri" id="bPrint" title="Informe d'una pàgina: imprimir o desar en PDF">Descarregar l'informe (PDF)</button></div><div id="informe"></div></div>
 <div id="tip" role="tooltip"></div>
 
 <script>
@@ -1993,6 +1993,13 @@ function vista(v){
 document.querySelectorAll(".nav a[data-vw]").forEach(a=>a.onclick=()=>vista(a.dataset.vw));
 
 /* Informe imprimible (vista prèvia + window.print; res es desa a disc) */
+/* Informe extens: el genera el servidor amb les mateixes dades; el navegador el desa (res s'escriu al servidor) */
+async function informeExtens(){ const b=$("bExtens"), t=b.textContent; b.disabled=true; b.textContent="Preparant…";
+  try{ const r=await fetch(`/api/m/cientific/${encodeURIComponent(S.pac)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({correccions:S.cor[S.pac]||{}})});
+    if(!r.ok) throw new HttpErr(r.status,"informe extens");
+    const a=document.createElement("a"); a.href=URL.createObjectURL(await r.blob()); a.download=`informe-extens-${nomPac(S.pac).replace(/[^\w-]+/g,"_")}.html`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
+  catch(err){ alert("No s'ha pogut preparar l'informe extens. "+err.message); }
+  finally{ b.disabled=false; b.textContent=t; } }
 async function exportar(){
   const d=S.dades; if(!d) return; $("informe").innerHTML="<p>Preparant l'informe… (el LLM local pot trigar uns segons)</p>"; $("prev").classList.add("on");
   let B; try{ B=await API.informe(S.pac, S.cor[S.pac]||{}); }catch(err){ $("informe").innerHTML=`<p>No s'ha pogut preparar l'informe. ${esc(err.message)}</p>`; return; }
@@ -2038,7 +2045,7 @@ async function exportar(){
   $("prev").classList.add("on"); $("bPrint").focus();
 }
 function tancaInforme(){ $("prev").classList.remove("on"); $("informe").innerHTML=""; }
-$("navInf").onclick=exportar; $("bPrint").onclick=()=>{ try{ window.print(); }catch(_){} }; $("bPrevX").onclick=tancaInforme;
+$("navInf").onclick=exportar; $("bExtens").onclick=informeExtens; $("bPrint").onclick=()=>{ try{ window.print(); }catch(_){} }; $("bPrevX").onclick=tancaInforme;
 
 /* Diàlegs, popovers, tooltips, teclat */
 $("bHelp").onclick=()=>$("mHelp").classList.add("on");
