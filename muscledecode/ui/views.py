@@ -39,7 +39,7 @@ def status(cases):
                 "motiu": s.reason, "error": s.reason, "n": len(z), "z_min": round(float(min(z))), "z_max": round(float(max(z))),
                 "pixel_mm": s.volume.spacing_mm[0] if s.volume is not None else None,
                 "alertes": alerts if s.status == "fet" else 0, "segons": s.seconds,
-                "nomes_visualitzacio": cases.patients[s.patient].view_only}
+                "nomes_visualitzacio": cases.patients[s.patient].view_only, "etiqueta": cases.patients[s.patient].label}
     return {"model": cases.segmenter.name, "acabat": cases.finished, "actual": cases.current, "registre": cases.log,
             "series": [row(s) for p in cases.patients.values() for s in p.series]}
 

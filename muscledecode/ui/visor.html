@@ -285,6 +285,19 @@ textarea.inp{min-height:60px;resize:vertical;font:inherit}
 .btn{border:1px solid var(--line2);border-radius:8px;padding:6px 14px;background:#fff;white-space:nowrap}
 .btn:hover{background:var(--hov)}
 .btn.pri{background:#1f2328;color:#fff;border-color:#1f2328}
+.side .lbl .grow{flex:1}
+.upb{width:20px;height:20px;font-size:15px;line-height:1;border:1px solid var(--line2);background:#fff;color:var(--mut)}
+.upb:hover{color:var(--acc);border-color:var(--acc)}
+.dpu{border:1px solid var(--line2);border-radius:12px;padding:18px 20px;width:min(380px,90vw);box-shadow:0 16px 40px rgba(0,0,0,.18)}
+.dpu::backdrop{background:rgba(20,24,30,.25)}
+.dpu h3{margin:0 0 4px;font-size:15px}
+.dpu label{display:flex;flex-direction:column;gap:4px;margin:12px 0 6px;font-size:12px;color:var(--mut)}
+.dpu input{border:1px solid var(--line2);border-radius:8px;padding:7px 10px;font-size:13px;color:var(--ink)}
+.dpu input:focus{outline:0;border-color:#b9c6e8}
+.dpu .pinf{font-size:12px;color:var(--mut);margin:4px 0 8px;min-height:16px}
+.dpu .pbarr{height:4px;border-radius:2px;background:#eef0f3;overflow:hidden}
+.dpu .pbarr i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.dpu .pact{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 .btn.pri:hover{background:#3a3f46}
 .btn[disabled]{opacity:.4;cursor:default}
 .signed{color:var(--ok)}
@@ -781,7 +794,16 @@ details.sec[data-sec="tall"]>summary{white-space:nowrap}
       <a data-vw="dx"><svg class="i"><use href="#i-dx"/></svg>Prediagnòstic</a>
       <a id="navInf"><svg class="i"><use href="#i-doc"/></svg>Informe</a>
     </nav>
-    <div class="lbl">Pacients <small id="nPac"></small></div>
+    <div class="lbl">Pacients <small id="nPac"></small><span class="grow"></span><button class="ib upb" id="bPujar" title="Pujar un cas (carpeta amb DICOM)" aria-label="Pujar un cas">+</button></div>
+    <input type="file" id="fPujar" webkitdirectory multiple hidden>
+    <dialog id="dPujar" class="dpu"><form method="dialog" id="fmPujar">
+      <h3>Pujar un cas</h3>
+      <p class="note">Carpeta amb les sèries DICOM d'un pacient. Es processa en aquest ordinador; res surt a internet.</p>
+      <label>Nom del cas<input id="pNom" maxlength="60" placeholder="p. ex. DMD" autocomplete="off"></label>
+      <p class="pinf" id="pInf"></p>
+      <div class="pbarr"><i id="pPct"></i></div>
+      <div class="pact"><button class="btn" value="cancel" id="pCanc">Cancel·lar</button><button class="btn pri" id="pOk" value="ok">Pujar i processar</button></div>
+    </form></dialog>
     <div id="llista"><div class="grp">Esperant el servidor…</div></div>
   </aside>
 
@@ -988,15 +1010,37 @@ function precarrega(){ clearTimeout(prefT); prefT=setTimeout(async()=>{ const g0
 async function poll(){
   let e;
   try{ e = await API.estat(); }
-  catch(err){ pintaEstat(null); if(!S.pac) estatVp("error"); setTimeout(poll,3000); return; }
+  catch(err){ pintaEstat(null); if(!S.pac) estatVp("error"); clearTimeout(S.pt); S.pt=setTimeout(poll,3000); return; }
   S.estat=e; S.series=e.series||[];
   pintaEstat(e); pintaLlista(); pintaTabs();
   if(!S.pac){ const f=S.series.find(s=>s.estat==="fet"); if(f) obrePacient(f.pacient); else estatVp("processant"); }
   else { const sig=fetesDe(S.pac).join(); if(S.fetesSig!==undefined && sig!==S.fetesSig){ S.fetesSig=sig; refresca(); } }
-  setTimeout(poll, e.acabat?10000:2000);
+  clearTimeout(S.pt); S.pt=setTimeout(poll, e.acabat?10000:2000);
 }
+
+/* Pujar un cas: carpeta DICOM → /api/pujar/<id>/<n> (cada fitxer) i /api/pujar/<id>/fi (nom) */
+$("bPujar").onclick=()=>$("fPujar").click();
+$("fPujar").onchange=()=>{ const fs=[...$("fPujar").files]; if(!fs.length) return;
+  const dir=(fs[0].webkitRelativePath||"").split("/")[0];
+  $("pNom").value=dir; $("pInf").textContent=`${fs.length} fitxers · ${(fs.reduce((a,f)=>a+f.size,0)/1048576).toFixed(0)} MB`;
+  $("pPct").style.width="0"; $("pOk").disabled=false; $("dPujar").showModal(); $("pNom").select(); };
+$("fmPujar").onsubmit=async e=>{ if(e.submitter?.value!=="ok") return; e.preventDefault();
+  const fs=[...$("fPujar").files], id=Date.now().toString(36)+Math.random().toString(36).slice(2,8); let fet=0;
+  $("pOk").disabled=true; $("pCanc").disabled=true;
+  try{
+    const cua=fs.map((f,i)=>[f,i]);
+    await Promise.all([0,1,2,3].map(async()=>{ while(cua.length){ const [f,i]=cua.shift();
+      const r=await fetch(`/api/pujar/${id}/${i}`,{method:"POST",headers:{"Content-Type":"application/octet-stream"},body:f});
+      if(!r.ok) throw new Error(`fitxer ${i+1}: ${r.status}`);
+      fet++; $("pPct").style.width=`${100*fet/fs.length}%`; $("pInf").textContent=`Pujant ${fet} de ${fs.length}…`; } }));
+    const r=await fetch(`/api/pujar/${id}/fi`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nom:$("pNom").value})});
+    if(!r.ok) throw new Error(r.status);
+    $("pInf").textContent="Pujat. Es processa en segon pla; apareixerà a la llista."; setTimeout(()=>$("dPujar").close(),900); poll();
+  }catch(err){ $("pInf").textContent=`No s'ha pogut pujar (${err.message}).`; }
+  finally{ $("pCanc").disabled=false; $("fPujar").value=""; } };
 const fetesDe = p => S.series.filter(s=>s.pacient===p && s.estat==="fet").map(s=>s.key);
 const pacients = () => [...new Set(S.series.map(s=>s.pacient))];
+const nomPac = p => S.series.find(s=>s.pacient===p)?.etiqueta || p;
 function pintaEstat(e){
   const dot=$("stDot"), t=$("progTxt"), pb=$("progBar"); dot.className="dot"; pb.parentElement.hidden=true;
   if(!e){ dot.classList.add("err"); t.textContent="Sense servidor local"; return; }
@@ -1008,7 +1052,7 @@ function pintaEstat(e){
   $("stSer").textContent=`${fet} de ${act.length} sèries processades`+(er?` · ${er} amb error`:"");
   $("stModel").textContent=e.model||"";
   const st={fet:"Processada",processant:"Processant",pendent:"En cua",error:"Error",exclosa:"Exclosa"};
-  let h=""; for(const p of pacients()){ h+=`<h4>${esc(p)}</h4>`;
+  let h=""; for(const p of pacients()){ h+=`<h4>${esc(nomPac(p))}</h4>`;
     for(const s of S.series.filter(x=>x.pacient===p)) h+=`<div class="srow" title="${esc(s.estat==="error"?s.error||"":s.motiu||"")}"><span class="dot ${s.estat==="fet"?"ok":s.estat==="processant"?"run":s.estat==="error"?"err":""}"></span><span>${esc(s.nom)}</span><span>${esc(s.estat==="exclosa"?(s.motiu||"Exclosa"):st[s.estat]||s.estat)}</span></div>`; }
   $("estatLl").innerHTML=h; $("log").textContent=(e.registre||[]).join("\n");
 }
@@ -1017,7 +1061,7 @@ function pintaLlista(){
   const sig=JSON.stringify(S.series.map(s=>[s.key,s.estat]))+S.pac+S.mode+S.serieSel+[...S.plegats]+JSON.stringify([S.cor,Object.keys(S.signats)]); if(box.dataset.sig===sig) return; box.dataset.sig=sig;
   if(!ps.length){ box.innerHTML=`<div class="grp">Cap sèrie trobada.</div>`; return; }
   box.innerHTML=ps.map(p=>{ const ss=S.series.filter(s=>s.pacient===p), nf=ss.filter(s=>s.estat==="fet").length, ob=!S.plegats.has(p);
-    return `<button class="ptr" data-pac="${esc(p)}" aria-current="${S.pac===p&&S.mode==="pacient"}" aria-expanded="${ob}" ${nf?"":"disabled"} title="Pacient complet: totes les sèries apilades"><svg class="i chev"><use href="#i-chev"/></svg><span class="n">${esc(p)}</span>${estatRev(p,nf,ss.length)}</button>`+
+    return `<button class="ptr" data-pac="${esc(p)}" aria-current="${S.pac===p&&S.mode==="pacient"}" aria-expanded="${ob}" ${nf?"":"disabled"} title="Pacient complet: totes les sèries apilades"><svg class="i chev"><use href="#i-chev"/></svg><span class="n">${esc(nomPac(p))}</span>${estatRev(p,nf,ss.length)}</button>`+
       (ob?`<div class="tree">`+ss.map(s=>`<button class="it${s.estat==="processant"?" proc":s.estat==="error"?" err":""}" data-k="${s.key}" aria-current="${S.mode==="serie"&&S.serieSel===s.key}" ${s.estat==="fet"?"":"disabled"} title="${esc(s.estat==="exclosa"?s.motiu:s.desc||"")}"><span class="st"></span><span class="n">${esc(s.nom)}</span><span class="m">${s.estat==="fet"?s.n:s.estat==="exclosa"?"exclosa":s.estat==="error"?"error":"…"}</span></button>`).join("")+`</div>`:""); }).join("");
   box.querySelectorAll("[data-pac]").forEach(b=>b.onclick=e=>{ const p=b.dataset.pac;
     if(e.target.closest(".chev")||S.pac===p&&S.mode==="pacient"){ S.plegats.has(p)?S.plegats.delete(p):S.plegats.add(p); box.dataset.sig=""; pintaLlista(); return; }
@@ -1147,7 +1191,7 @@ function dibuixaVp(v){
 function pintaCantons(){
   const e=S.pila[S.g], i=e&&S.infos[e.k]; if(!i) return; const t=i.talls[e.z]||{}, r=t.regio||{};
   for(const v of VPS){
-    v.tl.innerHTML=v.id==="seg"?`<b>${esc(i.pacient)}</b><br>${esc(i.nom)}`:"";
+    v.tl.innerHTML=v.id==="seg"?`<b>${esc(nomPac(i.pacient))}</b><br>${esc(i.nom)}`:"";
     v.tr.innerHTML=`Tall <b>${S.g+1}</b> / ${S.pila.length}<br>D ${esc((REGIO[r.D]||"—").toLowerCase())} · E ${esc((REGIO[r.E]||"—").toLowerCase())}`;
     const fd=t.falten||[], nD=fd.filter(f=>f.costat==="D").length, nE=fd.length-nD;
     v.bl.innerHTML=(v.id==="seg"&&fd.length?`<div class="w" data-tip="${esc("Esperats en aquest nivell i no detectats per MuscleMap (no avaluables):\n"+fd.map(f=>f.nom+" "+f.costat).join(", "))}">${fd.length} no detectats · D ${nD} · E ${nE}</div>`:"")+
@@ -1425,7 +1469,7 @@ function panellDx(){
    ====================================================================== */
 async function carregaPacient(p){
   try{ const d=await API.pacient(p); if(S.pac!==p) return;
-    if(d.nomes_visualitzacio){ $("dxPac").innerHTML=`Pacient <b>${esc(p)}</b>`; $("resum").hidden=true; $("patro").innerHTML="";
+    if(d.nomes_visualitzacio){ $("dxPac").innerHTML=`Pacient <b>${esc(nomPac(p))}</b>`; $("resum").hidden=true; $("patro").innerHTML="";
       $("top").innerHTML=`<p class="voav">${avisVO(d.nomes_visualitzacio)}</p>`; pintaPanell(); return; }
     S.dades0=d; S.model=Object.fromEntries(d.totes.map(r=>[r.id,r.compat])); recalcula(); }
   catch(err){ $("top").innerHTML=`<p class="empty">${err.status===404?"Aquest servidor no ofereix /api/pacient.":"No s'han pogut carregar els graus. "+esc(err.message)}</p>`; }
@@ -1802,7 +1846,7 @@ const COMPS=[["Pelvis",[["glutis",["gluteus_maximus","gluteus_medius","gluteus_m
   ["Cama",[["anterior i lateral",["tibialis_anterior","extensor_digitorum_longus","peroneus_longus"]],["posterior superficial",["medial_gastrocnemius","lateral_gastrocnemius","soleus"]],["posterior profund",["tibialis_posterior","flexor_digitorum_longus","flexor_hallucis_longus","popliteus"]]]]];
 const llistaCa=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" i "+a.at(-1);
 function pintaResum(){
-  const d=S.dades, R=resumCas(d), box=$("resum"); box.hidden=false; $("dxPac").innerHTML=d?.pacient?`Pacient <b>${esc(d.pacient)}</b>`:"";
+  const d=S.dades, R=resumCas(d), box=$("resum"); box.hidden=false; $("dxPac").innerHTML=d?.pacient?`Pacient <b>${esc(nomPac(d.pacient))}</b>`:"";
   if(!d.taula?.length){ box.innerHTML=`<p class="empty">Sense graus encara.</p>`; return; }
   const pit=m=>{ const r=d.taula.find(x=>x.id===m); if(!r) return undefined; const g=["D","E"].map(c=>r[c]?.grau).filter(g=>g!==undefined&&g!=="NA"); return g.length?Math.max(...g):(["D","E"].some(c=>r[c]?.grau==="NA")?"NA":undefined); };
   const ch=(m,g)=>`<span class="mlink rc" data-id="${m}" title="Veure a la imatge">${g!==undefined&&g!=="NA"?`<i class="g g${g}">${g}</i>`:""}${esc(nomMusc(m))}</span>`;
@@ -1915,7 +1959,7 @@ async function exportar(){
   const t0=d.top?.[0];
   const kpi=(v,k,c="")=>`<div class="kp ${c}"><b>${v}</b><span>${k}</span></div>`;
   $("informe").innerHTML=`<div class="acc"></div><div class="rh"><div class="org"><svg class="mk" viewBox="0 0 40 40" aria-hidden="true"><circle cx="13" cy="20" r="10.5"/><circle cx="27" cy="20" r="10.5"/><circle class="o" cx="13" cy="20" r="3"/><circle class="o" cx="27" cy="20" r="3"/></svg><div><b>MuscleDecode</b><span>Anàlisi de ressonància muscular · eina de suport a l'especialista</span></div></div>
-      <table class="idt"><tr><th>Pacient</th><td>${esc(d.pacient)}</td></tr><tr><th>Data</th><td>${data} · ${hora}</td></tr><tr><th>Segmentació</th><td>${esc(S.estat?.model||"—")}</td></tr></table></div>
+      <table class="idt"><tr><th>Pacient</th><td>${esc(nomPac(d.pacient))}</td></tr><tr><th>Data</th><td>${data} · ${hora}</td></tr><tr><th>Segmentació</th><td>${esc(S.estat?.model||"—")}</td></tr></table></div>
     <div class="band">Informe de ressonància muscular (T1)<small>Prediagnòstic orientatiu generat automàticament. No és un diagnòstic: l'ha de revisar i validar un especialista.</small></div>
     <p class="tec"><b>Tècnica.</b> RM ponderada en T1, talls axials de pelvis i extremitats inferiors${inf?` (${esc(inf.nom)})`:""}. Segmentació muscular automàtica i graduació de la infiltració grassa per l'escala de Mercuri (0–4), estimada per la intensitat del senyal T1.</p>
     <div class="kpis">${kpi(d.taula.length,"músculs avaluats")}${kpi(R.af.length,"afectats (grau ≥ 2)","k3")}${kpi(R.co.length,"conservats (grau ≤ 1)","k0")}${kpi(R.na.length,"no avaluables","kn")}${kpi(R.asi.length?"Asimètric":"Simètric","patró")}${t0?kpi(`${fmt(t0.compat)}<small>/100</small>`,esc(curt(t0.nom))+" · compatibilitat","kt"):""}</div>

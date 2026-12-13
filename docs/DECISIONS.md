@@ -135,3 +135,8 @@ A case whose only axial series are fat-suppressed (TIRM/STIR) used to disappear:
 ## Viewer: patient stack, each height once
 
 Some studies repeat the same region with another field of view (different frame of reference, so curation keeps both). The patient stack interleaved them by height and scrolling jumped between series at every slice. `ui.cases.viewer_stack` shows each height once, from the series with the widest field of view. Display only: quantification is unchanged.
+
+## Viewer: case names and uploading a case
+
+- `--names` shows each case's folder name instead of «Cas 01». It is off by default: the folders are named after the disease, so on screen the name gives away the answer next to the ranking. URLs and ids stay «Cas NN».
+- The **+** button uploads a DICOM folder from the browser: one POST per file to `/api/pujar/<id>/<n>`, then `/api/pujar/<id>/fi` with the name. The server writes the files to a temporary folder, reads them with the same ingestion and deletes the folder; the case then goes through blocks 2–4 like the others. Still 127.0.0.1 only.

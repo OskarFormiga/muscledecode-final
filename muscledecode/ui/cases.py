@@ -1,8 +1,10 @@
 """§6 Every case of a folder run through blocks 1–4 in a background thread, kept in memory only.
 
-Cases are shown as "Cas 01", "Cas 02"…: folder names (often the disease) never reach the viewer.
+Cases are shown as "Cas 01", "Cas 02"…: folder names (often the disease) reach the viewer only with
+names=True. A case uploaded from the viewer is read from a temporary folder, which is then deleted.
 """
 
+import shutil
 import threading
 import time
 import traceback
@@ -61,6 +63,9 @@ class Patient:
     comparison: Comparison | None = None
     stack: list = field(default_factory=list)        # [(series key, z, z_mm)], head first
     view_only: str | None = None                      # why the case is only shown (no T1): no grades, no ranking
+    label: str = ""                                   # what the viewer shows: the id, the folder or the uploaded name
+    temporary: bool = False                           # uploaded: its folder is deleted once read
+    started: bool = False
 
     def done(self):
         return [s for s in self.series if s.status == "fet"]
@@ -70,35 +75,72 @@ VIEW_ONLY = "Seqüència amb greix suprimit (TIRM/STIR): no apta per graduar la 
 
 
 class Cases:
-    def __init__(self, folder, segmenter, build_library=None):
+    def __init__(self, folder, segmenter, build_library=None, names=False):
         folders = sorted(p for p in Path(folder).iterdir() if p.is_dir() and any(p.iterdir()))
-        self.patients = {f"Cas {i:02d}": Patient(f"Cas {i:02d}", p) for i, p in enumerate(folders, 1)}
+        self.patients = {}
+        for i, p in enumerate(folders, 1):
+            pid = f"Cas {i:02d}"
+            self.patients[pid] = Patient(pid, p, label=p.name if names else pid)
         self.segmenter, self.build_library = segmenter, build_library
         self.library, self.log, self.current, self.finished = None, [], None, False
+        self._lock, self._thread = threading.Lock(), None
+
+    def add(self, folder, label=""):
+        """Queue an uploaded case (a temporary folder, deleted once read); returns its id."""
+        with self._lock:
+            pid = f"Cas {len(self.patients) + 1:02d}"
+            self.patients[pid] = Patient(pid, Path(folder), label=label.strip() or pid, temporary=True)
+            self.finished = False
+            if self._thread is None:                  # otherwise the running loop picks it up
+                self.start()
+        return pid
 
     def series(self, key):
         return next((s for p in self.patients.values() for s in p.series if s.key == key), None)
 
     def start(self):
-        threading.Thread(target=self._run, daemon=True).start()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
 
     def _note(self, text):
         self.log.append(f"{time.strftime('%H:%M:%S')} {text}")
 
     def _run(self):
-        for p in self.patients.values():
+        while True:                                   # again while cases are uploaded during a run
+            with self._lock:
+                new = [p for p in self.patients.values() if not p.started]
+                if not new:
+                    self.current, self.finished, self._thread = None, True, None
+                    return
+                for p in new:
+                    p.started = True
+            self._run_once(new)
+
+    def _ingest(self, p):
+        try:
             volumes, skipped = ingest(p.folder)
             if not volumes and (volumes := ingest_view_only(p.folder)):
                 p.view_only, skipped = VIEW_ONLY, [s for s in skipped if s.reason != FAT_SUPPRESSED]
-            p.series = [Series(f"c{p.id[-2:]}s{i}", p.id, v.description, volume=v) for i, v in enumerate(volumes)]
-            p.series += [Series(f"c{p.id[-2:]}x{i}", p.id, s.description, "exclosa", s.reason)
-                         for i, s in enumerate(skipped)]
-            self._note(f"{p.id}: {len(volumes)} sèries T1 axials, {len(skipped)} excloses")
-        if self.build_library:
+        finally:
+            if p.temporary:
+                shutil.rmtree(p.folder, ignore_errors=True)
+        p.series = [Series(f"c{p.id[-2:]}s{i}", p.id, v.description, volume=v) for i, v in enumerate(volumes)]
+        p.series += [Series(f"c{p.id[-2:]}x{i}", p.id, s.description, "exclosa", s.reason)
+                     for i, s in enumerate(skipped)]
+        self._note(f"{p.id}: {len(volumes)} sèries T1 axials, {len(skipped)} excloses")
+
+    def _run_once(self, new):
+        for p in new:
+            try:
+                self._ingest(p)
+            except Exception:
+                traceback.print_exc()
+                self._note(f"{p.id}: no s'ha pogut llegir")
+        if self.build_library and self.library is None:
             self._note("Indexant la literatura…")
             self.library = self.build_library()
-        todo = [s for p in self.patients.values() for s in p.series if s.status == "pendent"]
-        for p in self.patients.values():
+        todo = [s for p in new for s in p.series if s.status == "pendent"]
+        for p in new:
             try:
                 self._process(p, todo)
             except Exception:                         # one bad case must not stop the others
@@ -107,7 +149,6 @@ class Cases:
                     if s.status != "exclosa":
                         s.status, s.reason = "error", "error en processar la sèrie"
                 self._note(f"{p.id}: error")
-        self.current, self.finished = None, True
         self._note("Fet.")
 
     def _process(self, p, todo):
