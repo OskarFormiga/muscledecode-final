@@ -1,4 +1,4 @@
-# MuscleDecode
+# MuscleDecode - Group: Shadowing
 
 Prototype for the **MuscleDecode** challenge (BitsxlaMarató 2026): read the axial T1 muscle MRI of a child with a rare neuromuscular disease, describe muscle by muscle what is affected (fat infiltration, atrophy) and what is spared, and compare that pattern with the patterns published for 10 diseases.
 
