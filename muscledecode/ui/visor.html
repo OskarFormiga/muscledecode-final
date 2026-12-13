@@ -604,6 +604,7 @@ kbd{font:11.5px ui-monospace,Consolas,monospace;border:1px solid var(--line2);bo
 .vrd{margin-left:6px;font-size:11px;font-weight:600;border-radius:4px;padding:1px 6px;border:1px solid}
 .vrd.concloent{color:#1f6f43;background:#eef8f1;border-color:#cfe9d8}
 .vrd.no_concloent{color:#8a5a00;background:#fdf8ec;border-color:#f0dcb0}
+#informe .rverd{margin:0 0 4px;font-size:9.5pt}
 .vrd.cap_destaca{color:#6b7280;background:#f4f5f7;border-color:#e1e3e8}
 .rkp{font-size:11.5px;color:var(--acc);background:var(--acc-bg);border-radius:4px;padding:1px 6px}
 .hn{font-size:24px;font-weight:600;margin-top:6px;line-height:1.15}
@@ -2052,7 +2053,7 @@ async function exportar(){
           ${R.na.length?`<div class="sub">No avaluables</div><div class="chips">${xips(R.na,x=>`<span class="ch na">${esc(nomMusc(x.id))} <b>${x.costats.join("/")}</b></span>`)}</div>`:""}
           ${cors.length?`<p class="note2" style="margin-top:8px">* Grau corregit pel metge: ${cors.join("; ")}. La compatibilitat s'ha recalculat amb aquests graus.</p>`:""}</div></div></div>
     <div class="sec"><h2>Patró muscular${nomPatro?` · pacient i ${nomPatro} esperat`:""}</h2><div class="pic" id="infPic"></div></div>
-    <div class="sec"><h2>Orientació diagnòstica</h2><p class="note2">Compatibilitat 0–100 amb patrons publicats; no és una probabilitat.${d.veredicte==="cap_destaca"?" Cap fitxa destaca sobre l'atzar: les fitxes es mostren només per transparència.":d.concloent?"":` No concloent: marge de ${fmt(d.gap)} ${unitat(d)} entre els dos primers.`}${d.estrategia==="chance"?" Ordenat per l'excés sobre l'atzar (mateixos graus barrejats entre músculs).":""}</p>${top}${cites}</div>
+    <div class="sec"><h2>Orientació diagnòstica</h2>${VERD[d.veredicte]?`<p class="rverd">Veredicte: <b>${VERD[d.veredicte].t}</b> · ${d.veredicte==="cap_destaca"?"les fitxes es mostren només per transparència":`marge de ${fmt(d.gap)} ${unitat(d)} entre els dos primers`}</p>`:""}<p class="note2">Compatibilitat 0–100 amb patrons publicats; no és una probabilitat.${d.estrategia==="chance"?" Ordenat per l'excés sobre l'atzar (mateixos graus barrejats entre músculs).":""}</p>${top}${cites}</div>
     <div class="sec"><h2>Interpretació</h2><p>${esc(B.interpretacio)}</p>${B.fonts.length?`<p class="note2">${B.fonts.map((f,i)=>`[${i+1}] ${esc(f.ref)}, p. ${esc(f.pag)}`).join(" · ")}</p>`:""}</div>
     ${S.impr[S.pac]?`<div class="sec"><h2>Impressió del metge</h2><p>${esc(S.impr[S.pac])}</p></div>`:""}
     <div class="disc"><b>Limitacions.</b> ${B.limitacions.map(esc).join(" ")}</div>
