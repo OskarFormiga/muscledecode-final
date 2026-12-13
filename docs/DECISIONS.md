@@ -165,3 +165,8 @@ Some studies repeat the same region with another field of view (different frame 
 - **Always available** in «Informe», next to the one-page PDF: «Descarregar l'informe extens». The server builds one self-contained HTML page (inline CSS, SVG and the Raleway font; no script) and the browser saves it; the server writes nothing to disk.
 - **Rewritten, not merged:** the branch's `document.py` (1,153 lines) and `explain.py` depended on its own comparator. Here `report/scientific.py` only formats what the viewer already serves (`patient_view`, `report_view`, «En paraules», the verdict of the active ranking strategy), so it cannot disagree with the viewer and reuses the cached LLM text. Sections: summary, data and method, results per muscle and side, comparison with the literature (bars for every sheet, the chance level with `--ranking chance`, points each element adds or takes from the first sheet, with citation), interpretation, limitations, specialist's review, references.
 - **One palette** (`report/style.py`): the colours of both reports, taken from the branch's unified style; a test fails if the viewer uses other values. No hospital name or logo.
+
+## Screen themes (from the `scientific-report` branch)
+
+- Four themes for the viewer: Clar (default), Vall d'Hebron (blue #004eb3 and Raleway), Fosc and Daltonisme (Mercuri grades on a blue scale, red/green avoided). Each is only a block of CSS variables on `html[data-theme]`; the chrome's literal colours became variables so no style is duplicated. The grade colours drawn by the script are read from the active theme.
+- The choice is a screen preference stored in the browser (`localStorage`), never patient data. The printable and the long reports keep the one palette of `report/style.py`.

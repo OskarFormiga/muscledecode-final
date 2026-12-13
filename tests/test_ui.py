@@ -96,6 +96,7 @@ def test_the_reports_and_the_viewer_share_one_palette():
     from muscledecode.report.style import PALETTE
     viewer = (Path(__file__).parents[1] / "muscledecode" / "ui" / "visor.html").read_text(encoding="utf-8").lower()
     assert all(colour in viewer for colour in PALETTE.values())
+    assert all(f'html[data-theme="{t}"]' in viewer for t in ("vh", "fosc", "dalt"))   # the screen themes
 
 
 def test_a_case_uploaded_from_the_viewer_is_processed_under_its_name(dicom_case, tmp_path):
