@@ -2012,15 +2012,31 @@ document.querySelectorAll(".nav a[data-vw]").forEach(a=>a.onclick=()=>vista(a.da
 
 /* Informe imprimible (vista prèvia + window.print; res es desa a disc) */
 /* Informe extens: el genera el servidor amb les mateixes dades; el navegador el desa (res s'escriu al servidor) */
-async function informeExtens(){ const b=$("bExtens"), t=b.textContent; b.disabled=true; b.textContent="Preparant…";
+/* Els dos informes s'obren en una pestanya nova, amb una barra (fora de la impressió) per imprimir o desar */
+function novaFinestra(owner=window){ const w=owner.open("","_blank");
+  if(w){ w.document.write(`<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><title>Preparant l'informe…</title></head><body style="font:14px system-ui,sans-serif;color:#666;padding:32px">Preparant l'informe… (el LLM local pot trigar uns segons)</body></html>`); w.document.close(); }
+  return w; }
+function mostraFinestra(w, html, fitxer){
+  w.document.open(); w.document.write(html); w.document.close();
+  const d=w.document, el=(t,txt)=>{ const e=d.createElement(t); e.textContent=txt; return e; };
+  const st=el("style",`body{padding-top:44px}#prev{top:44px}.mdbar{position:fixed;top:0;left:0;right:0;height:44px;box-sizing:border-box;z-index:50;display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:8px 14px;background:#212529;font:600 12px system-ui,sans-serif}
+.mdbar b{color:#fff;margin-right:auto;font-weight:600}.mdbar button,.mdbar a{font:inherit;padding:6px 12px;border-radius:4px;border:1px solid #fff;color:#fff;background:none;text-decoration:none;cursor:pointer}
+.mdbar .pri{background:#fff;color:#212529}@media print{.mdbar{display:none!important}body{padding-top:0}}`);
+  const bar=d.createElement("div"); bar.className="mdbar"; bar.append(el("b",d.title));
+  if(fitxer){ const a=el("a","Descarregar (HTML)"); a.download=fitxer; a.href=URL.createObjectURL(new Blob([html],{type:"text/html"})); bar.append(a); }
+  else{ const x=el("button","Informe extens"); x.onclick=()=>informeExtens(w); bar.append(x); }
+  const imp=el("button","Imprimir o desar en PDF"); imp.className="pri"; imp.onclick=()=>w.print(); bar.append(imp);
+  d.head.append(st); d.body.prepend(bar); w.focus(); }
+async function informeExtens(owner=window){ const w=novaFinestra(owner);
   try{ const r=await fetch(`/api/m/cientific/${encodeURIComponent(S.pac)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({correccions:S.cor[S.pac]||{}})});
     if(!r.ok) throw new HttpErr(r.status,"informe extens");
-    const a=document.createElement("a"); a.href=URL.createObjectURL(await r.blob()); a.download=`informe-extens-${nomPac(S.pac).replace(/[^\w-]+/g,"_")}.html`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
-  catch(err){ alert("No s'ha pogut preparar l'informe extens. "+err.message); }
-  finally{ b.disabled=false; b.textContent=t; } }
+    const html=await r.text(), fitxer=`informe-extens-${nomPac(S.pac).replace(/[^\w-]+/g,"_")}.html`;
+    if(w) return mostraFinestra(w,html,fitxer);
+    const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([html],{type:"text/html"})); a.download=fitxer; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
+  catch(err){ w?.close(); alert("No s'ha pogut preparar l'informe extens. "+err.message); } }
 async function exportar(){
-  const d=S.dades; if(!d) return; $("informe").innerHTML="<p>Preparant l'informe… (el LLM local pot trigar uns segons)</p>"; $("prev").classList.add("on");
-  let B; try{ B=await API.informe(S.pac, S.cor[S.pac]||{}); }catch(err){ $("informe").innerHTML=`<p>No s'ha pogut preparar l'informe. ${esc(err.message)}</p>`; return; }
+  const d=S.dades; if(!d) return; const w=novaFinestra(); $("informe").innerHTML="<p>Preparant l'informe… (el LLM local pot trigar uns segons)</p>"; $("prev").classList.add("on");
+  let B; try{ B=await API.informe(S.pac, S.cor[S.pac]||{}); }catch(err){ w?.close(); $("informe").innerHTML=`<p>No s'ha pogut preparar l'informe. ${esc(err.message)}</p>`; return; }
   let img=""; if(cur){ const v=VPS[0], c=document.createElement("canvas"); c.width=cur.w*2+8; c.height=cur.h; const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height);
     VPS.forEach((v,i)=>{ x.drawImage(v.base,i*(cur.w+8),0); x.drawImage(v.ov,i*(cur.w+8),0); }); img=c.toDataURL("image/png"); }
   const sg=S.signats[S.pac], cors=Object.entries(S.cor[S.pac]||{}).flatMap(([id,o])=>Object.entries(o).map(([c,g])=>`${esc(nomMusc(id))} ${c}: ${S.dades0?.taula?.find(x=>x.id===id)?.[c]?.grau??"–"} → ${g}`));
@@ -2060,11 +2076,17 @@ async function exportar(){
     <div class="firma">${sg?`<div class="ok">Validat per <b>${esc(sg.nom)}</b>, ${esc(sg.data)}.</div>`:`<div>Metge/essa responsable</div><div>Núm. col·legiat</div><div>Data</div><div>Signatura</div>`}</div>
     <div class="peu"><span>MuscleDecode · eina de suport a l'especialista. No substitueix el criteri clínic.</span><span>Generat el ${data} a les ${hora}</span></div>`;
   muntaPic($("infPic"),[colPac(),...(S.patro?[colEsp(S.patro)]:[])],S.patro);
-  $("prev").classList.add("on"); $("bPrint").focus();
+  if(!w){ $("prev").classList.add("on"); $("bPrint").focus(); return; }       // pop-ups blocked: preview in the page
+  const copia=$("informe").cloneNode(true), orig=$("informe").querySelectorAll("canvas");
+  copia.querySelectorAll("canvas").forEach((c,i)=>{ const im=document.createElement("img"); im.src=orig[i].toDataURL("image/png"); im.className=c.className; im.style.cssText=c.style.cssText; c.replaceWith(im); });
+  copia.querySelectorAll("button").forEach(b=>b.remove());
+  const estils=[...document.querySelectorAll("style")].map(x=>x.outerHTML).join("");
+  mostraFinestra(w,`<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><base href="${location.origin}/"><title>Informe · ${esc(nomPac(d.pacient))}</title>${estils}</head><body><div id="prev" class="on">${copia.outerHTML}</div></body></html>`);
+  tancaInforme();
 }
 function tancaInforme(){ $("prev").classList.remove("on"); $("informe").innerHTML=""; }
 $("tema").value=document.documentElement.dataset.theme||""; $("tema").onchange=e=>posaTema(e.target.value);
-$("navInf").onclick=exportar; $("bExtens").onclick=informeExtens; $("bPrint").onclick=()=>{ try{ window.print(); }catch(_){} }; $("bPrevX").onclick=tancaInforme;
+$("navInf").onclick=exportar; $("bExtens").onclick=()=>informeExtens(); $("bPrint").onclick=()=>{ try{ window.print(); }catch(_){} }; $("bPrevX").onclick=tancaInforme;
 
 /* Diàlegs, popovers, tooltips, teclat */
 $("bHelp").onclick=()=>$("mHelp").classList.add("on");
