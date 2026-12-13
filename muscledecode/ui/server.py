@@ -23,6 +23,7 @@ from muscledecode.ui import views
 from muscledecode.ui.cases import Cases
 
 VISOR = Path(__file__).with_name("visor.html")
+FONT = Path(__file__).with_name("fonts") / "Raleway-wght.ttf"   # report typeface (SIL OFL 1.1, fonts/OFL.txt)
 MAX_BODY = 64 * 1024
 MAX_FILE = 64 * 1024 * 1024                   # one DICOM file of an uploaded case
 MAX_FILES = 5000
@@ -86,6 +87,7 @@ class Handler(BaseHTTPRequestHandler):
         app = self.app
         self._route([
             (r"/", lambda: (VISOR.read_bytes(), "text/html; charset=utf-8")),
+            (r"/font/raleway\.ttf", lambda: (FONT.read_bytes(), "font/ttf")),
             (r"/api/estat", lambda: views.status(app.cases)),
             (r"/api/m/fitxes/?", lambda: app.sheets),
             (r"/api/serie/(\w+)", self._series),

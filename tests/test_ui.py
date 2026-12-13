@@ -45,6 +45,8 @@ def test_a_case_with_only_fat_suppressed_series_is_shown_but_never_graded(tmp_pa
     patient = get("api/pacient/Cas 01")
     assert patient["nomes_visualitzacio"] and "taula" not in patient and "top" not in patient
     assert get("api/m/pila/Cas 01")["talls"]                                       # the images can be browsed
+    with urllib.request.urlopen(base + "font/raleway.ttf") as response:              # report typeface, served locally
+        assert response.headers["Content-Type"] == "font/ttf" and len(response.read()) > 100_000
     try:
         urllib.request.urlopen(base + urllib.parse.quote("api/m/informe/Cas 01"), b"{}")
         raise AssertionError("a view-only case must have no report")
