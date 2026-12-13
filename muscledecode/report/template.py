@@ -1,4 +1,7 @@
-"""§5–6 Deterministic report in Catalan. The LLM only fills two paragraphs; without it they stay as gaps."""
+"""§5–6 Deterministic report in Catalan. The findings summary is written from the grades; the LLM only
+writes the interpretation (without it, a gap for the specialist)."""
+
+import re
 
 GAP = "[A completar per l'especialista]"
 SIDE = {"R": "D", "L": "E"}
@@ -15,6 +18,44 @@ LIMITATIONS = (
 def muscle_name(muscle, sheets):
     catalan = {m["id"]: m["ca"] for m in sheets["muscles"]}
     return catalan.get(muscle, muscle.replace("_", " "))
+
+
+# Latin or English muscle names the LLM copies from the papers, beyond the sheets' ids (longest first)
+EXTRA_NAMES = {"biceps femoris": "bíceps femoral", "medial gastrocnemius": "gastrocnemi medial",
+               "lateral gastrocnemius": "gastrocnemi lateral", "gastrocnemius": "gastrocnemi",
+               "gluteus": "gluti", "tibialis": "tibial", "peroneus": "peroneal"}
+
+
+def catalan_names(text, sheets):
+    """Replace the Latin/English muscle names of the papers with the Catalan names of the sheets."""
+    names = {m["id"].replace("_", " "): m["ca"][0].lower() + m["ca"][1:] for m in sheets["muscles"]}
+    names.update({k: v for k, v in EXTRA_NAMES.items() if k not in names})
+    for latin in sorted(names, key=len, reverse=True):
+        text = re.sub(rf"\b{re.escape(latin)}\b", names[latin], text, flags=re.IGNORECASE)
+    return text
+
+
+def summary(results, sheets):
+    """«Resum de les troballes» from the grades (worst side), by region: never invented."""
+    worst, not_evaluable = {}, set()
+    for r in results:
+        if r.grade is None:
+            not_evaluable.add((r.region, r.muscle))
+        else:
+            worst[r.region, r.muscle] = max(worst.get((r.region, r.muscle), 0), r.grade)
+    name = lambda m: (lambda c: c[0].lower() + c[1:])(muscle_name(m, sheets))  # noqa: E731
+    parts = []
+    for region in ("pelvis", "thigh", "leg"):
+        graded = sorted(((g, m) for (reg, m), g in worst.items() if reg == region), key=lambda x: (-x[0], x[1]))
+        if not graded:
+            continue
+        affected = ", ".join(f"{name(m)} (grau {g})" for g, m in graded if g >= 2) or "cap"
+        spared = ", ".join(name(m) for g, m in graded if g <= 1) or "cap"
+        parts.append(f"{REGION[region]}: afectats {affected}; conservats {spared}.")
+    na = sorted({name(m) for reg, m in not_evaluable if (reg, m) not in worst})
+    if na:
+        parts.append(f"No avaluables: {', '.join(na)}.")
+    return " ".join(parts) or "Cap múscul graduat en aquest estudi."
 
 
 def _cell(r):

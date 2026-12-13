@@ -12,6 +12,14 @@ from pathlib import Path
 
 WORDS_PER_PASSAGE = 120
 TOKEN = re.compile(r"[^\W\d_]{3,}")
+DEFINITION = re.compile(r"\b[A-Z][A-Z0-9-]{1,7}[:,]?\s+[A-Za-z][a-z-]+(?:\s[a-z-]+){0,3}\s*[;,]")   # "VL, vastus lateralis;"
+CODE = re.compile(r"\b[A-Z][A-Z0-9-]{1,7}\b")
+
+
+def is_noise(text):
+    """Abbreviation glossaries, tables of codes and all-caps titles: nothing a sentence can be built on."""
+    words = len(text.split()) or 1
+    return len(DEFINITION.findall(text)) >= 8 or len(CODE.findall(text)) / words >= 0.2
 
 
 @dataclass(frozen=True)
@@ -72,7 +80,8 @@ def pdf_passages(folder, sheets):
             words = (page.extract_text() or "").split()
             for start in range(0, len(words), WORDS_PER_PASSAGE):
                 text = " ".join(words[start:start + WORDS_PER_PASSAGE])
-                yield Passage(citation.get(pdf.name, pdf.stem), page_number, disease, text)
+                if not is_noise(text):
+                    yield Passage(citation.get(pdf.name, pdf.stem), page_number, disease, text)
 
 
 def sheet_passages(sheets):
