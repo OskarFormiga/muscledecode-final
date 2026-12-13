@@ -164,9 +164,14 @@ Some studies repeat the same region with another field of view (different frame 
 
 - **Always available** in «Informe», next to the one-page PDF: «Descarregar l'informe extens». The server builds one self-contained HTML page (inline CSS, SVG and the Raleway font; no script) and the browser saves it; the server writes nothing to disk.
 - **Rewritten, not merged:** the branch's `document.py` (1,153 lines) and `explain.py` depended on its own comparator. Here `report/scientific.py` only formats what the viewer already serves (`patient_view`, `report_view`, «En paraules», the verdict of the active ranking strategy), so it cannot disagree with the viewer and reuses the cached LLM text. Sections: summary, data and method, results per muscle and side, comparison with the literature (bars for every sheet, the chance level with `--ranking chance`, points each element adds or takes from the first sheet, with citation), interpretation, limitations, specialist's review, references.
-- **One palette** (`report/style.py`): the colours of both reports, taken from the branch's unified style; a test fails if the viewer uses other values. No hospital name or logo.
+- **One palette** (`report/style.py`): the colours of both reports, taken from the branch's unified style; a test fails if the viewer uses other values. (At that point no hospital name or logo; the logo came later, see «Vall d'Hebron logo and justified reports».)
 
 ## Screen themes (from the `scientific-report` branch)
 
 - Four themes for the viewer: Clar (default), Vall d'Hebron (blue #004eb3 and Raleway), Fosc and Daltonisme (Mercuri grades on a blue scale, red/green avoided). Each is only a block of CSS variables on `html[data-theme]`; the chrome's literal colours became variables so no style is duplicated. The grade colours drawn by the script are read from the active theme.
 - The choice is a screen preference stored in the browser (`localStorage`), never patient data. The printable and the long reports keep the one palette of `report/style.py`.
+
+## Vall d'Hebron logo and justified reports
+
+- The hospital's logo (`ui/logo/vh.svg`, unmodified) sits at the top of the sidebar and, only its symbol at 6 % opacity, in the bottom right corner of the Prediagnòstic screen, behind the content; never over the image screen, never printed. White in the Fosc theme by a CSS filter; no second drawn file.
+- Both reports carry it at the top left (10 mm high) instead of the two-circle MuscleDecode mark; the scientific report embeds it so it still loads nothing from outside. Their running text is justified (`hyphens:auto`; references, tables and captions stay left-aligned) and their section titles share size, weight, case, spacing and colour.

@@ -9,7 +9,7 @@ Idea and layout from the team's `scientific-report` branch, rewritten on main's 
 from html import escape
 
 from muscledecode.quantification.mercuri import STABILITY, THRESHOLDS
-from muscledecode.report.style import PALETTE, SANS, css_variables, font_face
+from muscledecode.report.style import LOGO_ALT, PALETTE, SANS, css_variables, font_face, logo_uri
 from muscledecode.segmentation.pediatric_scale import SCALES
 
 TITLE = "Informe tècnic d'anàlisi de ressonància muscular (T1)"
@@ -21,13 +21,15 @@ CSS = """
 body{margin:0;background:#e4e5e8;font:10pt/1.5 %(sans)s;color:var(--ink);font-variant-numeric:lining-nums tabular-nums}
 main{box-sizing:border-box;width:210mm;margin:16px auto;padding:14mm 16mm;background:#fff}
 header{border-top:5px solid var(--acc);padding-top:10px;display:flex;justify-content:space-between;gap:16px}
-header h1{font-size:15pt;margin:0;color:var(--acc)} header p{margin:2px 0 0;color:var(--mut);font-size:8.5pt}
+header h1{font-size:15pt;margin:0;color:var(--acc)}
+.vhlogo{display:block;height:10mm;width:auto;margin:0 0 3.5mm} header p{margin:2px 0 0;color:var(--mut);font-size:8.5pt}
 .id{border-collapse:collapse;font-size:8.5pt} .id th{text-align:left;font-weight:normal;color:var(--mut);background:var(--bg)}
 .id th,.id td{border:1px solid var(--line);padding:2px 8px}
 .band{margin:12px 0;padding:6px 10px;background:var(--bg);border-left:4px solid var(--acc);font-size:9pt}
-h2{font-size:9pt;text-transform:uppercase;letter-spacing:.7px;color:var(--acc);border-bottom:1px solid var(--acc);
+h2{font-size:8.5pt;text-transform:uppercase;letter-spacing:.7px;color:var(--acc);border-bottom:1px solid var(--acc);
   padding-bottom:2px;margin:16px 0 6px}
 section{break-inside:avoid-page} p{margin:0 0 5px}
+p,.band,.disc,ul li{text-align:justify;hyphens:auto} .refs li{text-align:left}
 table.t{border-collapse:collapse;width:100%%;font-size:8.5pt} .t th{text-align:left;background:var(--bg);
   border-bottom:1px solid var(--mut);padding:2px 6px} .t td{border-bottom:1px solid var(--line);padding:2px 6px}
 .t td.c,.t th.c{text-align:center} .t tr.rg td{font-weight:bold;color:var(--acc)}
@@ -120,7 +122,8 @@ def render(view, report, meta):
                 if view.get("estrategia") == "chance" else "per compatibilitat")
 
     parts = [
-        f'<header><div><h1>{TITLE}</h1><p>MuscleDecode · eina de suport a l\'especialista · no és un diagnòstic</p></div>'
+        f'<header><div><img class="vhlogo" src="{logo_uri()}" alt="{_e(LOGO_ALT)}"><h1>{TITLE}</h1>'
+        f'<p>MuscleDecode · eina de suport a l\'especialista · no és un diagnòstic</p></div>'
         f'<table class="id"><tr><th>Pacient</th><td>{_e(meta["pacient"])}</td></tr><tr><th>Data</th><td>{_e(meta["data"])}'
         f'</td></tr><tr><th>Segmentació</th><td>{_e(meta["model"])}</td></tr><tr><th>Versió</th><td>{_e(meta["versio"])}'
         '</td></tr></table></header>',

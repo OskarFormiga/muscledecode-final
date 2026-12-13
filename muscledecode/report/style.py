@@ -1,7 +1,8 @@
 """One palette for every report: the viewer's printable report and the scientific report.
 
-Colours measured on vallhebron.com (blue accent, greys) plus the Mercuri grade scale of the viewer. No logo or
-hospital name is used anywhere. A test checks that visor.html uses these same values.
+Colours measured on vallhebron.com (blue accent, greys) plus the Mercuri grade scale of the viewer. Both reports carry
+the Vall d'Hebron logo (trademark of its owner, `ui/logo/vh.svg`, unmodified) at the top left. A test checks that
+visor.html uses these same values.
 """
 
 import base64
@@ -18,6 +19,8 @@ PALETTE = {
 }
 SANS = 'Raleway,"Segoe UI",Arial,"Helvetica Neue",sans-serif'
 FONT = Path(__file__).resolve().parents[1] / "ui" / "fonts" / "Raleway-wght.ttf"   # SIL OFL 1.1
+LOGO = Path(__file__).resolve().parents[1] / "ui" / "logo" / "vh.svg"   # Vall d'Hebron logo, unmodified
+LOGO_ALT = "Vall d'Hebron Barcelona Hospital Campus"
 
 
 @lru_cache(maxsize=1)
@@ -26,6 +29,12 @@ def font_face():
     data = base64.b64encode(FONT.read_bytes()).decode()
     return ('@font-face{font-family:"Raleway";font-weight:100 900;'
             f'src:url(data:font/ttf;base64,{data}) format("truetype")}}')
+
+
+@lru_cache(maxsize=1)
+def logo_uri():
+    """The Vall d'Hebron logo as a data URI, so the saved scientific report loads nothing from outside."""
+    return "data:image/svg+xml;base64," + base64.b64encode(LOGO.read_bytes()).decode()
 
 
 def css_variables():

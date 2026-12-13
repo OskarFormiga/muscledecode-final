@@ -492,9 +492,9 @@ kbd{font:11.5px ui-monospace,Consolas,monospace;border:1px solid var(--line2);bo
 #informe .firma .ok{grid-column:1/-1;border:0;color:#111;font-size:9pt}
 #informe .acc{height:5px;background:#004eb3;margin:-15mm -16mm 12mm}
 #informe .org{display:flex;align-items:center;gap:10px}
-#informe .mk{width:34px;height:34px;flex:none}
-#informe .mk circle{fill:#004eb3}
-#informe .mk circle.o{fill:#fff}
+#informe .vhlogo{display:block;height:10mm;width:auto;margin:0 0 3.5mm}
+#informe p,#informe .disc{text-align:justify;hyphens:auto}
+#informe p.refs{text-align:left;hyphens:manual}
 #informe .enw{margin:0 0 4px}
 #informe .tec{font-size:8.5pt;color:#444;margin:6px 0 0}
 #informe .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0 2px}
@@ -801,6 +801,14 @@ details.sec[data-sec="tall"]>summary{white-space:nowrap}
 .cmp .cr{padding:2px 0}.cmp .cn{display:flex;align-items:center}
 .shd{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 10px 8px}
 .shd .brand{font-weight:600;font-size:13.5px;color:var(--ink)}
+/* Logo de Vall d'Hebron (marca del seu titular, logo/vh.svg sense modificar): a dalt de la barra lateral i, només el
+   símbol, tènue al fons del Prediagnòstic (mai a la vista Imatge, mai imprès). Blanc al tema Fosc. */
+.vhl{padding:6px 8px 12px 10px} .vhl img{display:block;height:38px;width:auto}
+#vwDx{position:relative;overflow:hidden;isolation:isolate}
+.vhw{position:absolute;z-index:-1;right:-90px;bottom:-110px;height:520px;width:590px;overflow:hidden;opacity:.06;pointer-events:none;user-select:none}
+.vhw img{display:block;height:100%;width:auto;max-width:none}
+html[data-theme="fosc"] .vhl img,html[data-theme="fosc"] .vhw img{filter:brightness(0) invert(1)}
+@media print{.vhw{display:none!important}}
 .app:not(.noside) #bSide{display:none}
 .app:not(.nopanel) #bPanel{display:none}
 .pt{gap:8px} .pt span{margin-left:auto} .pt .pin{align-self:center;margin-right:-4px}
@@ -827,6 +835,7 @@ details.sec[data-sec="tall"]>summary{white-space:nowrap}
 <div class="app" id="app">
   <!-- Barra lateral: navegació + pacients i sèries (/api/estat) -->
   <aside class="side" aria-label="Navegació">
+    <div class="vhl"><img src="/logo/vh.svg" alt="Vall d'Hebron Barcelona Hospital Campus"></div>
     <div class="shd"><span class="brand">MuscleDecode</span><button class="ib" id="bSideIn" title="Amagar la barra lateral (B)" aria-label="Amagar la barra lateral"><svg class="i"><use href="#i-side"/></svg></button></div>
     <nav class="nav">
       <a data-vw="img" aria-current="page"><svg class="i"><use href="#i-img"/></svg>Imatge</a>
@@ -899,6 +908,7 @@ details.sec[data-sec="tall"]>summary{white-space:nowrap}
 
     <!-- Vista Prediagnòstic + resum + xat (/api/pacient/<id>) -->
     <section class="view" id="vwDx" hidden>
+      <div class="vhw" aria-hidden="true"><img src="/logo/vh.svg" alt=""></div>
       <div class="doc" id="docDx"><div class="docin">
         <div class="dxhd"><h1>Prediagnòstic orientatiu</h1><span class="pc" id="dxPac"></span><span class="grow"></span><span class="sub">Compatibilitat 0–100 amb patrons publicats · no és probabilitat ni diagnòstic</span></div>
         <div id="paraules" class="enp" hidden></div>
@@ -2038,7 +2048,7 @@ async function exportar(){
   const xips=(xs,f)=>xs.length?xs.map(f).join(""):`<span class="none">cap</span>`;
   const t0=d.top?.[0];
   const kpi=(v,k,c="")=>`<div class="kp ${c}"><b>${v}</b><span>${k}</span></div>`;
-  $("informe").innerHTML=`<div class="acc"></div><div class="rh"><div class="org"><svg class="mk" viewBox="0 0 40 40" aria-hidden="true"><circle cx="13" cy="20" r="10.5"/><circle cx="27" cy="20" r="10.5"/><circle class="o" cx="13" cy="20" r="3"/><circle class="o" cx="27" cy="20" r="3"/></svg><div><b>MuscleDecode</b><span>Anàlisi de ressonància muscular · eina de suport a l'especialista</span></div></div>
+  $("informe").innerHTML=`<div class="acc"></div><div class="rh"><div class="org"><div><img class="vhlogo" src="/logo/vh.svg" alt="Vall d'Hebron Barcelona Hospital Campus"><b>MuscleDecode</b><span>Anàlisi de ressonància muscular · eina de suport a l'especialista</span></div></div>
       <table class="idt"><tr><th>Pacient</th><td>${esc(nomPac(d.pacient))}</td></tr><tr><th>Data</th><td>${data} · ${hora}</td></tr><tr><th>Segmentació</th><td>${esc(S.estat?.model||"—")}</td></tr></table></div>
     <div class="band">Informe de ressonància muscular (T1)<small>Prediagnòstic orientatiu generat automàticament. No és un diagnòstic: l'ha de revisar i validar un especialista.</small></div>
     <p class="tec"><b>Tècnica.</b> RM ponderada en T1, talls axials de pelvis i extremitats inferiors${inf?` (${esc(inf.nom)})`:""}. Segmentació muscular automàtica i graduació de la infiltració grassa per l'escala de Mercuri (0–4), estimada per la intensitat del senyal T1.</p>
@@ -2054,7 +2064,7 @@ async function exportar(){
           ${cors.length?`<p class="note2" style="margin-top:8px">* Grau corregit pel metge: ${cors.join("; ")}. La compatibilitat s'ha recalculat amb aquests graus.</p>`:""}</div></div></div>
     <div class="sec"><h2>Patró muscular${nomPatro?` · pacient i ${nomPatro} esperat`:""}</h2><div class="pic" id="infPic"></div></div>
     <div class="sec"><h2>Orientació diagnòstica</h2>${VERD[d.veredicte]?`<p class="rverd">Veredicte: <b>${VERD[d.veredicte].t}</b> · ${d.veredicte==="cap_destaca"?"les fitxes es mostren només per transparència":`marge de ${fmt(d.gap)} ${unitat(d)} entre els dos primers`}</p>`:""}<p class="note2">Compatibilitat 0–100 amb patrons publicats; no és una probabilitat.${d.estrategia==="chance"?" Ordenat per l'excés sobre l'atzar (mateixos graus barrejats entre músculs).":""}</p>${top}${cites}</div>
-    <div class="sec"><h2>Interpretació</h2><p>${esc(B.interpretacio)}</p>${B.fonts.length?`<p class="note2">${B.fonts.map((f,i)=>`[${i+1}] ${esc(f.ref)}, p. ${esc(f.pag)}`).join(" · ")}</p>`:""}</div>
+    <div class="sec"><h2>Interpretació</h2><p>${esc(B.interpretacio)}</p>${B.fonts.length?`<p class="note2 refs">${B.fonts.map((f,i)=>`[${i+1}] ${esc(f.ref)}, p. ${esc(f.pag)}`).join(" · ")}</p>`:""}</div>
     ${S.impr[S.pac]?`<div class="sec"><h2>Impressió del metge</h2><p>${esc(S.impr[S.pac])}</p></div>`:""}
     <div class="disc"><b>Limitacions.</b> ${B.limitacions.map(esc).join(" ")}</div>
     <div class="firma">${sg?`<div class="ok">Validat per <b>${esc(sg.nom)}</b>, ${esc(sg.data)}.</div>`:`<div>Metge/essa responsable</div><div>Núm. col·legiat</div><div>Data</div><div>Signatura</div>`}</div>
