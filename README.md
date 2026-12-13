@@ -59,7 +59,7 @@ Open **http://127.0.0.1:8765/**. Each case appears in the side bar when its seri
 | `--port 8770` | Another port, if 8765 is taken. |
 | `--ranking chance` | Order the diseases by how much they beat the same grades shuffled at random, with the verdict «Cap fitxa destaca» (default `compat`: order by compatibility). |
 
-The **+** button next to «Pacients» uploads another case from the browser.
+The **+** button next to «Pacients» uploads another case from the browser. In «Informe», two downloads: the one-page report (PDF, through the browser's print dialog) and the long technical report (one self-contained HTML file: method, results, comparison with the literature and why the first comes out, interpretation, limitations, references).
 
 ## 4. Other entry points
 

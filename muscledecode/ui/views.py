@@ -1,6 +1,8 @@
 """§6 JSON and PNG the viewer asks for, built from the outputs of blocks 1–5. No scoring logic lives here."""
 
+import time
 from dataclasses import replace
+from importlib.metadata import version
 
 import numpy as np
 
@@ -11,6 +13,7 @@ from muscledecode.contract import MuscleResult
 from muscledecode.quantification import NO_FAT_REFERENCE, regions, worst_by_muscle
 from muscledecode.quantification.signs import grade_signs
 from muscledecode.report import answer, write
+from muscledecode.report import scientific
 from muscledecode.report.template import GAP, LIMITATIONS, listed
 from muscledecode.report.words import in_words, verdict
 from muscledecode.ui import png
@@ -219,6 +222,15 @@ def report_view(patient, corrections, sheets, library, llm):
             "resum": paragraphs.get("summary") or GAP, "interpretacio": paragraphs.get("interpretation") or GAP,
             "fonts": _sources(passages), "retirades": len(removed), "limitacions": list(LIMITATIONS),
             "en_paraules": in_words(results, signs, comparison, sheets), "veredicte": verdict(comparison)}
+
+
+def scientific_view(patient, corrections, sheets, report):
+    """The scientific report (HTML) of one case: formats patient_view and the printable report, computes nothing."""
+    view = patient_view(patient, sheets, corrections)
+    model = next((s.mask.model for s in patient.series if s.mask is not None), "MuscleMap")
+    meta = {"pacient": patient.label, "data": time.strftime("%d/%m/%Y %H:%M"), "model": model,
+            "versio": f"MuscleDecode {version('muscledecode')} · rànquing {view['estrategia']}"}
+    return scientific.render(view, report, meta).encode("utf-8")
 
 
 def chat_view(patient, corrections, question, sheets, library, llm):
