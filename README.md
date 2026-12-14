@@ -1,5 +1,7 @@
 # MuscleDecode - Group: Shadowing
 
+>🏆 **Winners of BitsxlaMarató 2026** (FIB, UPC, 11–13 December 2026), MuscleDecode challenge proposed by Vall d'Hebron.
+
 Prototype for the **MuscleDecode** challenge (BitsxlaMarató 2026): read the axial T1 muscle MRI of a child with a rare neuromuscular disease, describe muscle by muscle what is affected (fat infiltration, atrophy) and what is spared, and compare that pattern with the patterns published for 10 diseases.
 
 **It is not a diagnosis.** It is a support tool for specialists. Everything runs on one PC: the viewer listens on 127.0.0.1 and the LLM is local.
